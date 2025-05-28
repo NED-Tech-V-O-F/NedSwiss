@@ -1,0 +1,318 @@
+﻿@model NedSwiss.Core.Models.ViewModels.Finance.ProfitLossViewModel
+@{
+    ViewData["Title"] = "Profit & Loss Statement";
+    Layout = "_Layout";
+
+    // Chart data preparation (same as before)
+    var chartLabels = new List<string> { "Total Revenues", "Total Expenses" };
+    var chartData = new List<decimal> { Model.TotalRevenues, Model.TotalExpenses };
+    var chartColors = new List<string> { "rgba(28, 200, 138, 0.8)", "rgba(231, 74, 59, 0.8)" };
+    var chartBorderColors = new List<string> { "rgba(28, 200, 138, 1)", "rgba(231, 74, 59, 1)" };
+}
+
+@section Styles {
+    <style>
+        .summary-card .card-header {
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .summary-card .h5 { /* Target h5 specifically for summary values */
+            font-size: 1.5rem; /* Slightly smaller for better mobile fit */
+            font-weight: bold;
+        }
+
+        @@media (min-width: 768px) { /* Larger screens */
+            .summary-card .h5 {
+                font-size: 1.75rem; /* Restore original size on larger screens */
+            }
+        }
+
+        .table th {
+            background-color: #f8f9fc;
+            color: #5a5c69;
+            font-weight: bold;
+            white-space: nowrap; /* Prevent table headers from wrapping too aggressively */
+        }
+
+        .details-section h4 {
+            color: #4e73df;
+        }
+
+        .profit-positive {
+            color: #1cc88a;
+        }
+
+        .profit-negative {
+            color: #e74a3b;
+        }
+
+        /* Ensure responsive table container does not add extra borders if not needed */
+        .table-responsive {
+            border: none; /* Or 1px solid #e3e6f0; if you want a border */
+        }
+    </style>
+}
+
+<div class="container-fluid">
+
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">
+            <i class="fas fa-chart-line mr-2"></i>Profit & Loss Statement
+        </h1>
+        <a href="@Url.Action("Index", "Finance")" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
+            <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back
+        </a>
+    </div>
+
+    <!-- Summary Cards Row -->
+    <div class="row">
+        <!-- Total Revenues Card -->
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2 summary-card">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Revenues</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalRevenues.ToString("C")</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-coins fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Expenses Card -->
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card border-left-danger shadow h-100 py-2 summary-card">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Total Expenses</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalExpenses.ToString("C")</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-money-bill-wave fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Net Profit/Loss Card -->
+        <div class="col-xl-4 col-md-6 mb-4">
+            <div class="card @(Model.Profit >= 0 ? "border-left-primary" : "border-left-warning") shadow h-100 py-2 summary-card">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold @(Model.Profit >= 0 ? "text-primary" : "text-warning") text-uppercase mb-1">Net Profit / Loss</div>
+                            <div class="h5 mb-0 font-weight-bold @(Model.Profit >= 0 ? "profit-positive" : "profit-negative")">
+                                @Model.Profit.ToString("C")
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-balance-scale fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row">
+        <div class="col-lg-12">
+            @* Changed from col-xl-12 for better stacking behavior if needed, though usually full width is fine *@
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary">
+                    <h6 class="m-0 font-weight-bold text-white"><i class="fas fa-chart-bar mr-2"></i>Financial Overview</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-bar" style="height: 280px; min-height:250px;">
+                        @* Slightly reduced height for mobile friendliness, added min-height *@
+                        <canvas id="financialOverviewChart"></canvas>
+                    </div>
+                    <hr>
+                    <div class="text-center small">
+                        <span class="mr-2"><i class="fas fa-circle text-success"></i> Revenues</span>
+                        <span class="mr-2"><i class="fas fa-circle text-danger"></i> Expenses</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Details Tables Row -->
+    <div class="row justify-content-center">
+        <!-- Revenue Details -->
+        <div class="col-lg-6 mb-4 details-section">
+            <div class="card shadow h-100">
+                <div class="card-header py-3 bg-success">
+                    <h6 class="m-0 font-weight-bold text-white text-center"><i class="far fa-list-alt mr-2"></i>Revenue Details</h6>
+                </div>
+                <div class="card-body p-2 p-md-3">
+                    @* Reduced padding on small screens for tables *@
+                    <div class="table-responsive">
+                        @* This is KEY for responsiveness *@
+                        @if (Model.Revenues.Any())
+                        {
+                            <table class="table table-bordered table-hover table-sm mx-auto" width="100%" cellspacing="0">
+                                <thead>
+                                    <tr>
+                                        <th class="text-center">Date</th>
+                                        <th class="text-left">Client Name</th>
+                                        <th class="text-right">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var rev in Model.Revenues.OrderByDescending(r => r.Date))
+                                    {
+                                        <tr>
+                                            <td class="text-center">@rev.Date.ToString("yyyy-MM-dd")</td>
+                                            <td class="text-left">@Html.DisplayFor(modelItem => rev.ClientName)</td>
+                                            <td class="text-right">@rev.Amount.ToString("C")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <th colspan="2" class="text-right font-weight-bold">Total Revenues:</th>
+                                        <th class="text-right font-weight-bold">@Model.TotalRevenues.ToString("C")</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        }
+                        else
+                        {
+                            <p class="text-center text-muted mt-3">No revenue details to display.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Expense Details -->
+        <div class="col-lg-6 mb-4 details-section">
+            <div class="card shadow h-100">
+                <div class="card-header py-3 bg-danger">
+                    <h6 class="m-0 font-weight-bold text-white text-center"><i class="far fa-list-alt mr-2"></i>Expense Details</h6>
+                </div>
+                <div class="card-body p-2 p-md-3">
+                    @* Reduced padding on small screens for tables *@
+                    <div class="table-responsive">
+                        @* This is KEY for responsiveness *@
+                        @if (Model.Expenses.Any())
+                        {
+                            <table class="table table-bordered table-hover table-sm mx-auto" width="100%" cellspacing="0">
+                                <thead>
+                                    <tr>
+                                        <th class="text-center">Date</th>
+                                        <th class="text-left">Supplier Name</th>
+                                        <th class="text-right">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var exp in Model.Expenses.OrderByDescending(e => e.Date))
+                                    {
+                                        <tr>
+                                            <td class="text-center">@exp.Date.ToString("yyyy-MM-dd")</td>
+                                            <td class="text-left">@Html.DisplayFor(modelItem => exp.SupplierName)</td>
+                                            <td class="text-right">@exp.Amount.ToString("C")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <th colspan="1" class="text-right font-weight-bold">Total Expenses:</th> @* Adjusted colspan since category isn't there *@
+                                        <th class="text-right font-weight-bold">@Model.TotalExpenses.ToString("C")</th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        }
+                        else
+                        {
+                            <p class="text-center text-muted mt-3">No expense details to display.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/vendor/chart.js/Chart.min.js"></script>
+    <script>
+        // Chart.js configuration (same as before)
+        Chart.defaults.global.defaultFontFamily = 'Nunito', '-apple-system,system-ui,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif';
+        Chart.defaults.global.defaultFontColor = '#858796';
+
+        function number_format(number, decimals, dec_point, thousands_sep) {
+            number = (number + '').replace(',', '').replace(' ', '');
+            var n = !isFinite(+number) ? 0 : +number,
+                prec = !isFinite(+decimals) ? 0 : Math.abs(decimals),
+                sep = (typeof thousands_sep === 'undefined') ? ',' : thousands_sep,
+                dec = (typeof dec_point === 'undefined') ? '.' : dec_point,
+                s = '',
+                toFixedFix = function (n, prec) {
+                    var k = Math.pow(10, prec);
+                    return '' + Math.round(n * k) / k;
+                };
+            s = (prec ? toFixedFix(n, prec) : '' + Math.round(n)).split('.');
+            if (s[0].length > 3) {
+                s[0] = s[0].replace(/\B(?=(?:\d{3})+(?!\d))/g, sep);
+            }
+            if ((s[1] || '').length < prec) {
+                s[1] = s[1] || '';
+                s[1] += new Array(prec - s[1].length + 1).join('0');
+            }
+            return s.join(dec);
+        }
+
+        var ctxBar = document.getElementById("financialOverviewChart");
+        var financialOverviewChart = new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(chartLabels)),
+                datasets: [{
+                    label: "Amount (CHF)",
+                    backgroundColor: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(chartColors)),
+                    borderColor: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(chartBorderColors)),
+                    borderWidth: 1,
+                    data: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(chartData)),
+                }],
+            },
+            options: {
+                maintainAspectRatio: false,
+                layout: { padding: { left: 10, right: 25, top: 25, bottom: 0 } },
+                scales: {
+                    xAxes: [{ gridLines: { display: false, drawBorder: false }, ticks: { maxTicksLimit: 6 }, maxBarThickness: 50, }],
+                    yAxes: [{
+                        ticks: {
+                            min: 0,
+                            maxTicksLimit: 5, padding: 10,
+                            callback: function (value) { return 'CHF ' + number_format(value); }
+                        },
+                        gridLines: { color: "rgb(234, 236, 244)", zeroLineColor: "rgb(234, 236, 244)", drawBorder: false, borderDash: [2], zeroLineBorderDash: [2] }
+                    }],
+                },
+                legend: { display: false },
+                tooltips: {
+                    titleMarginBottom: 10, titleFontColor: '#6e707e', titleFontSize: 14, backgroundColor: "rgb(255,255,255)",
+                    bodyFontColor: "#858796", borderColor: '#dddfeb', borderWidth: 1, xPadding: 15, yPadding: 15,
+                    displayColors: false, caretPadding: 10,
+                    callbacks: {
+                        label: function (tooltipItem, chart) {
+                            var datasetLabel = chart.datasets[tooltipItem.datasetIndex].label || '';
+                            return datasetLabel + ': CHF ' + number_format(tooltipItem.yLabel);
+                        }
+                    }
+                },
+            }
+        });
+    </script>
+}

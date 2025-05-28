@@ -1,0 +1,239 @@
+﻿@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+@{
+    ViewData["Title"] = "Home - NED Swiss App";
+    Layout = "_Layout";
+
+    // Get session details to conditionally show links (similar to _Layout.cshtml)
+    var session = HttpContextAccessor.HttpContext.Session;
+    var employeeRoles = session.GetString("employee_roles") ?? "";
+    var isAdmin = employeeRoles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
+    var employeeName = session.GetString("employee_name");
+    var isAuthenticated = !string.IsNullOrEmpty(employeeName);
+}
+
+<div class="container-fluid">
+
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">
+            <i class="fas fa-home mr-2"></i>Welcome to NED Swiss App
+        </h1>
+        @if (isAuthenticated)
+        {
+            <span class="text-muted d-none d-sm-inline-block">Hello, @employeeName!</span>
+        }
+    </div>
+
+    @if (!isAuthenticated)
+    {
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 bg-primary">
+                        <h6 class="m-0 font-weight-bold text-white text-center">
+                            <i class="fas fa-sign-in-alt mr-2"></i>Please Login
+                        </h6>
+                    </div>
+                    <div class="card-body text-center">
+                        <p class="lead">You need to log in to access the application features.</p>
+                        <a href="@Url.Action("Login", "Account")" class="btn btn-primary btn-lg">
+                            <i class="fas fa-sign-in-alt mr-1"></i> Login Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Content Row: Quick Access Links -->
+        <div class="row">
+
+            <!-- Manage Tasks Card -->
+            <div class="col-xl-4 col-md-6 mb-4">
+                <a href="@Url.Action("Index", "Tasks")" class="text-decoration-none">
+                    <div class="card border-left-primary shadow h-100 py-2 card-hover-effect">
+                        <div class="card-body">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                        Operations
+                                    </div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">Manage Tasks</div>
+                                    <small class="text-muted">View and manage your tasks</small>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-tasks fa-3x text-gray-300"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            <!-- AI Assistant Card -->
+            <div class="col-xl-4 col-md-6 mb-4">
+                <a href="@Url.Action("Index", "Assistant")" class="text-decoration-none">
+                    <div class="card border-left-danger shadow h-100 py-2 card-hover-effect">
+                        @* Changed color for variety *@
+                        <div class="card-body">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                        Productivity
+                                    </div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">AI Assistant</div>
+                                    <small class="text-muted">Utilize AI capabilities</small>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-robot fa-3x text-gray-300"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            @if (isAdmin) // Only show these links if the user is an Admin
+            {
+                <!-- Manage Clients Card -->
+                <div class="col-xl-4 col-md-6 mb-4">
+                    <a href="@Url.Action("Index", "Clients")" class="text-decoration-none">
+                        <div class="card border-left-success shadow h-100 py-2 card-hover-effect">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                            Client Relations
+                                        </div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800">Manage Clients</div>
+                                        <small class="text-muted">Access client database</small>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="fas fa-users fa-3x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Finance System Card -->
+                <div class="col-xl-4 col-md-6 mb-4">
+                    <a href="@Url.Action("Index", "Finance")" class="text-decoration-none">
+                        @* Assuming FinanceHome is Index *@
+                        <div class="card border-left-info shadow h-100 py-2 card-hover-effect">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                            Financials
+                                        </div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800">Finance System</div>
+                                        <small class="text-muted">Track income and expenses</small>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="fas fa-dollar-sign fa-3x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Archive System Card -->
+                <div class="col-xl-4 col-md-6 mb-4">
+                    <a href="@Url.Action("Index", "Archive")" class="text-decoration-none">
+                        <div class="card border-left-warning shadow h-100 py-2 card-hover-effect">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                            Records
+                                        </div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800">Archive System</div>
+                                        <small class="text-muted">Access historical data</small>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="fas fa-archive fa-3x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+               
+
+                <!-- Dashboard Card -->
+                <div class="col-xl-4 col-md-6 mb-4">
+                    <a href="@Url.Action("Index", "Dashboard")" class="text-decoration-none">
+                        <div class="card border-left-secondary shadow h-100 py-2 card-hover-effect">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col mr-2">
+                                        <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">
+                                            Analytics
+                                        </div>
+                                        <div class="h5 mb-0 font-weight-bold text-gray-800">Dashboard</div>
+                                        <small class="text-muted">View key metrics</small>
+                                    </div>
+                                    <div class="col-auto">
+                                        <i class="fas fa-chart-line fa-3x text-gray-300"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- Optional: Placeholder for future content or announcements -->
+    @if (isAuthenticated)
+    {
+       @*  <div class="row">
+            <div class="col-lg-12 mb-4">
+                <div class="card shadow">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-bullhorn mr-2"></i>Announcements
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-center text-muted">No new announcements at this time.</p>
+                         You can add dynamic announcements here later 
+                    </div>
+                </div>
+            </div>
+        </div> *@
+    }
+
+</div>
+
+@section Styles {
+    <style>
+        .card-hover-effect .card-body {
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+
+        .card-hover-effect:hover .card-body {
+            transform: translateY(-5px);
+            box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15);
+        }
+
+        .card-hover-effect:hover .text-gray-300 {
+            color: #858796 !important; /* Make icon a bit darker on hover */
+        }
+
+        .card h-100 { /* Ensure card takes full height of its column for consistent alignment */
+            display: flex;
+            flex-direction: column;
+        }
+
+            .card h-100 .card-body {
+                flex-grow: 1; /* Allow card body to grow and fill space */
+            }
+    </style>
+}

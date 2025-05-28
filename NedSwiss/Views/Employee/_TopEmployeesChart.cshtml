@@ -1,0 +1,31 @@
+@model IEnumerable<NedSwiss.Core.Models.ViewModels.Employee.TopEmployeeTasksViewModel>
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No data available for the selected date range.</div>
+}
+else
+{
+    <canvas id="topEmployeesChart" width="400" height="200"></canvas>
+    <script>
+        (function () {
+            var ctx = document.getElementById('topEmployeesChart').getContext('2d');
+            var chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.Select(e => e.Name))),
+                    datasets: [{
+                        label: 'Completed Tasks',
+                        data: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(Model.Select(e => e.CompletedTasks))),
+                        backgroundColor: 'rgba(54, 162, 235, 0.7)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        })();
+    </script>
+}

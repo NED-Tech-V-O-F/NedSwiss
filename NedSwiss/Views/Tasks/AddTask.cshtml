@@ -1,0 +1,401 @@
+﻿@model NedSwiss.Core.Models.ViewModels.Task.TaskCreateViewModel
+@using NedSwiss.Core.Enums
+@{
+    ViewData["Title"] = "Add New Task";
+    Layout = "_Layout";
+    // ViewData for dropdowns (Employees, Clients) is no longer needed if using pure autocomplete
+}
+
+@section Styles {
+    <style>
+        /* Styles for autocomplete suggestions dropdown */
+        .autocomplete-suggestions {
+            border: 1px solid #ddd;
+            max-height: 200px;
+            overflow-y: auto;
+            position: absolute;
+            background-color: white;
+            z-index: 9999; /* Ensure it's on top */
+            width: calc(100% - 38px); /* Adjust based on input group icon width */
+            left: 38px; /* Adjust based on input group icon width */
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+        }
+
+            .autocomplete-suggestions .list-group-item {
+                cursor: pointer;
+                padding: .5rem .75rem;
+            }
+
+                .autocomplete-suggestions .list-group-item:hover {
+                    background-color: #f0f0f0;
+                }
+        /* Adjust width for inputs inside an input-group for autocomplete */
+        .input-group .form-control-autocomplete {
+            position: relative; /* Needed for absolute positioning of suggestions */
+        }
+
+    </style>
+}
+
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Add New Task</h1>
+        <div>
+            <a href="@Url.Action("Index", "Tasks")" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
+                <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to Task List
+            </a>
+        </div>
+    </div>
+
+    <!-- Message Alert (from TempData or ModelState) -->
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert @(TempData["MessageType"] as string ?? "alert-success") alert-dismissible fade show" role="alert">
+            @Html.Raw(TempData["Message"])
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+    }
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <strong>Please correct the following errors:</strong>
+            <div asp-validation-summary="ModelOnly" class="mt-2"></div>
+            <ul>
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <li>@error.ErrorMessage</li>
+                }
+            </ul>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+    }
+
+    <!-- Form Card -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary">
+            <h6 class="m-0 font-weight-bold text-white">
+                <i class="fas fa-plus-circle mr-2"></i>Task Details
+            </h6>
+        </div>
+        <div class="card-body">
+            <form asp-action="AddTask" method="post" enctype="multipart/form-data" class="needs-validation" novalidate autocomplete="off">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row">
+                    <!-- Client Selection with Autocomplete -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="ClientName" class="small font-weight-bold text-primary">Client</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-user-tie"></i></span>
+                            </div>
+                            <input type="text" id="clientNameInput" asp-for="ClientName" class="form-control form-control-autocomplete" placeholder="Search Client Name..." autocomplete="off" required />
+                            <input type="hidden" id="ClientId" asp-for="ClientId" />
+                        </div>
+                        <div id="clientSuggestions" class="autocomplete-suggestions"></div>
+                        <span asp-validation-for="ClientId" class="text-danger small"></span> <!-- Validate ClientId -->
+                        <div class="invalid-feedback">Please select a client.</div>
+                    </div>
+
+                    <!-- Contact Info (Readonly, populated by JS) -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="ContactInfo" class="small font-weight-bold text-primary">Client Contact (Auto-filled)</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-phone-alt"></i></span>
+                            </div>
+                            <input type="text" id="ContactInfo" asp-for="ContactInfo" class="form-control" placeholder="Client's contact info" readonly />
+                        </div>
+                    </div>
+
+                    <!-- Task Description -->
+                    <div class="col-md-12 mb-3">
+                        <label asp-for="TaskDescription" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-tasks"></i></span>
+                            </div>
+                            <textarea asp-for="TaskDescription" class="form-control" rows="3" placeholder="Enter detailed task description" required></textarea>
+                        </div>
+                        <span asp-validation-for="TaskDescription" class="text-danger small"></span>
+                        <div class="invalid-feedback">Task description is required.</div>
+                    </div>
+
+                    <!-- Priority -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Priority" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-exclamation-triangle"></i></span>
+                            </div>
+                            <select asp-for="Priority" asp-items="Html.GetEnumSelectList<Priority>()" class="form-control" required>
+                                <option value="">-- Select Priority --</option>
+                            </select>
+                        </div>
+                        <span asp-validation-for="Priority" class="text-danger small"></span>
+                        <div class="invalid-feedback">Please select a priority.</div>
+                    </div>
+
+                    <!-- Deadline -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Deadline" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-calendar-alt"></i></span>
+                            </div>
+                            <input asp-for="Deadline" class="form-control" type="date" value="@Model.Deadline.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <span asp-validation-for="Deadline" class="text-danger small"></span>
+                        <div class="invalid-feedback">Deadline is required.</div>
+                    </div>
+
+                    <!-- Responsible Employee with Autocomplete -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Responsible" class="small font-weight-bold text-primary">Assigned To (Employee)</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-user-shield"></i></span>
+                            </div>
+                            <input type="text" id="employeeNameInput" asp-for="Responsible" class="form-control form-control-autocomplete" placeholder="Search Responsible Employee..." autocomplete="off" required />
+                            <input type="hidden" id="EmployeeId" asp-for="EmployeeId" />
+                        </div>
+                        <div id="employeeSuggestions" class="autocomplete-suggestions"></div>
+                        <span asp-validation-for="EmployeeId" class="text-danger small"></span> <!-- Validate EmployeeId -->
+                        <div class="invalid-feedback">Please assign a responsible employee.</div>
+                    </div>
+
+                    <!-- Task Status -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="TaskStatus" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-spinner"></i></span>
+                            </div>
+                            <select asp-for="TaskStatus" asp-items="Html.GetEnumSelectList<NedSwiss.Core.Enums.TaskStatus>()" class="form-control" required>
+                                <option value="">-- Select Status --</option>
+                            </select>
+                        </div>
+                        <span asp-validation-for="TaskStatus" class="text-danger small"></span>
+                        <div class="invalid-feedback">Please select a task status.</div>
+                    </div>
+
+                    <!-- Task Price -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="TaskPrice" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-dollar-sign"></i></span>
+                            </div>
+                            <input asp-for="TaskPrice" class="form-control" type="number" step="0.01" placeholder="Enter task price (optional)" />
+                        </div>
+                        <span asp-validation-for="TaskPrice" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Task File -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="TaskFile" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-paperclip"></i></span>
+                            </div>
+                            <div class="custom-file">
+                                <input asp-for="TaskFile" type="file" class="custom-file-input" id="customFile">
+                                <label class="custom-file-label" for="customFile">Choose file (optional)</label>
+                            </div>
+                        </div>
+                        <span asp-validation-for="TaskFile" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Comments -->
+                    <div class="col-12 mb-3">
+                        <label asp-for="Comments" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-comments"></i></span>
+                            </div>
+                            <textarea asp-for="Comments" class="form-control" rows="3" placeholder="Add any comments (optional)"></textarea>
+                        </div>
+                        <span asp-validation-for="Comments" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="text-right mt-4">
+                    <button type="submit" class="btn btn-success btn-icon-split">
+                        <span class="icon text-white-50">
+                            <i class="fas fa-save"></i>
+                        </span>
+                        <span class="text">Save Task</span>
+                    </button>
+                    <a href="@Url.Action("Index", "Tasks")" class="btn btn-secondary ml-2">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    @* <script src="~/js/task-autocomplete.js" asp-append-version="true"></script> You can put the JS below into this file *@
+
+    <script>
+        // Bootstrap client-side validation
+        (function () {
+            'use strict';
+            window.addEventListener('load', function () {
+                var forms = document.getElementsByClassName('needs-validation');
+                Array.prototype.filter.call(forms, function (form) {
+                    form.addEventListener('submit', function (event) {
+                        // Ensure hidden ID fields are set if autocomplete text is present but no ID selected
+                        validateAutocompleteSelection('#clientNameInput', '#ClientId', 'Client');
+                        validateAutocompleteSelection('#employeeNameInput', '#EmployeeId', 'Employee');
+
+                        if (form.checkValidity() === false) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                        form.classList.add('was-validated');
+                    }, false);
+                });
+            }, false);
+        })();
+
+        // Helper for bootstrap validation on autocomplete fields
+        function validateAutocompleteSelection(textInputSelector, idInputSelector, fieldName) {
+            const textInput = $(textInputSelector);
+            const idInput = $(idInputSelector);
+            if (textInput.val().trim() !== "" && idInput.val().trim() === "") {
+                // If text is entered but no ID is selected, mark as invalid
+                textInput[0].setCustomValidity(`Please select a valid ${fieldName} from the suggestions.`);
+            } else {
+                textInput[0].setCustomValidity(''); // Clear custom validity
+            }
+        }
+
+
+        // Custom file input label update
+        $('#customFile').on('change', function () {
+            var fileName = $(this).val().split('\\').pop();
+            $(this).next('.custom-file-label').addClass("selected").html(fileName || "Choose file (optional)");
+        });
+
+        $(document).ready(function () {
+            // --- Client Autocomplete ---
+            const clientNameInput = $('#clientNameInput');
+            const clientIdInput = $('#ClientId');
+            const contactInfoInput = $('#ContactInfo');
+            const clientSuggestionsDiv = $('#clientSuggestions');
+
+            clientNameInput.on('input', function () {
+                const term = $(this).val();
+                clientIdInput.val(''); // Clear hidden ID when typing
+                contactInfoInput.val(''); // Clear contact info
+
+                if (term.length < 2) {
+                    clientSuggestionsDiv.hide().empty();
+                    return;
+                }
+
+                $.ajax({
+                    url: '@Url.Action("ClientSuggestions", "Tasks")',
+                    type: 'GET',
+                    data: { term: term },
+                    success: function (data) {
+                        clientSuggestionsDiv.html(data).show();
+                    },
+                    error: function() {
+                        clientSuggestionsDiv.hide().empty();
+                        // console.error("Error fetching client suggestions.");
+                    }
+                });
+            });
+
+            clientSuggestionsDiv.on('click', '.autocomplete-item', function () {
+                const selectedClientName = $(this).text().trim();
+                const selectedClientId = $(this).data('clientid');
+                const selectedContact = $(this).data('contact');
+
+                clientNameInput.val(selectedClientName);
+                clientIdInput.val(selectedClientId);
+                contactInfoInput.val(selectedContact);
+                clientSuggestionsDiv.hide().empty();
+                clientNameInput[0].setCustomValidity(''); // Clear validation error on selection
+                $('#ClientId').trigger('change'); // Trigger change for any dependent logic or validation
+            });
+
+            // --- Employee Autocomplete ---
+            const employeeNameInput = $('#employeeNameInput');
+            const employeeIdInput = $('#EmployeeId');
+            const employeeSuggestionsDiv = $('#employeeSuggestions');
+
+            employeeNameInput.on('input', function () {
+                const term = $(this).val();
+                employeeIdInput.val(''); // Clear hidden ID
+
+                if (term.length < 2) {
+                    employeeSuggestionsDiv.hide().empty();
+                    return;
+                }
+
+                $.ajax({
+                    url: '@Url.Action("EmployeeSuggestions", "Tasks")',
+                    type: 'GET',
+                    data: { term: term },
+                    success: function (data) {
+                        employeeSuggestionsDiv.html(data).show();
+                    },
+                     error: function() {
+                        employeeSuggestionsDiv.hide().empty();
+                        // console.error("Error fetching employee suggestions.");
+                    }
+                });
+            });
+
+            employeeSuggestionsDiv.on('click', '.autocomplete-item', function () {
+                const selectedEmpName = $(this).data('empname'); // Or $(this).text().trim();
+                const selectedEmpId = $(this).data('empid');
+
+                employeeNameInput.val(selectedEmpName);
+                employeeIdInput.val(selectedEmpId);
+                employeeSuggestionsDiv.hide().empty();
+                employeeNameInput[0].setCustomValidity(''); // Clear validation error on selection
+                $('#EmployeeId').trigger('change');
+            });
+
+            // Hide suggestions when clicking outside
+            $(document).on('click', function (e) {
+                if (!$(e.target).closest(clientNameInput).length && !$(e.target).closest(clientSuggestionsDiv).length) {
+                    clientSuggestionsDiv.hide();
+                }
+                if (!$(e.target).closest(employeeNameInput).length && !$(e.target).closest(employeeSuggestionsDiv).length) {
+                    employeeSuggestionsDiv.hide();
+                }
+            });
+
+            // Set initial values if model has them (e.g., on validation fail)
+            if ('@Model.ClientId' && '@Model.ClientId' !== '0') {
+                clientIdInput.val('@Model.ClientId');
+                clientNameInput.val('@Model.ClientName'); // Assuming ClientName is passed back
+                contactInfoInput.val('@Model.ContactInfo');
+            }
+            if ('@Model.EmployeeId' && '@Model.EmployeeId' !== '0') {
+                 employeeIdInput.val('@Model.EmployeeId');
+                 employeeNameInput.val('@Model.Responsible'); // Assuming Responsible (EmployeeName) is passed back
+            }
+             if ('@Model.Deadline' == '0001-01-01T00:00:00' || !'@Model.Deadline') {
+                 $('#Deadline').val('@DateTime.Today.ToString("yyyy-MM-dd")');
+            } else {
+                 $('#Deadline').val('@Model.Deadline.ToString("yyyy-MM-dd")');
+            }
+
+        });
+    </script>
+}

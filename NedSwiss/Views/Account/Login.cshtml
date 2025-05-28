@@ -1,0 +1,117 @@
+﻿@using NedSwiss.Core.Models.ViewModels.Account
+@model LoginViewModel
+
+@{
+    ViewData["Title"] = "Login";
+    Layout = null; // No main layout for the login page
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>NED Swiss - Login</title> @* Changed title slightly *@
+    <link href="~/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" asp-append-version="true" />
+    <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i" rel="stylesheet" />
+    <link href="~/css/sb-admin-2.min.css" rel="stylesheet" asp-append-version="true" />
+    <style>
+        /* Custom style to ensure validation summary is visible if used */
+        .validation-summary-errors ul {
+            padding-left: 20px; /* Indent list items */
+            margin-bottom: 0;
+        }
+
+        .validation-summary-errors li {
+            list-style-type: disc; /* Use bullets */
+        }
+    </style>
+</head>
+<body class="bg-gradient-primary">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-xl-10 col-lg-12 col-md-9">
+                <div class="card o-hidden border-0 shadow-lg my-5">
+                    <div class="card-body p-0">
+                        <div class="row">
+                            <div class="col-lg-6 d-none d-lg-block bg-login-image"></div>
+                            <div class="col-lg-6">
+                                <div class="p-5">
+                                    <div class="text-center">
+                                        <h1 class="h4 text-gray-900 mb-4">Welcome Back!</h1>
+                                    </div>
+
+                                    @* --- ERROR MESSAGE DISPLAY AREA --- *@
+                                    @if (ViewData["ErrorMessage"] != null)
+                                    {
+                                        <div class="alert alert-danger text-center" role="alert">
+                                            @ViewData["ErrorMessage"]
+                                        </div>
+                                    }
+                                    @* You can also use ValidationSummary for model-level errors (though we are using ViewData now) *@
+                                    @* <div asp-validation-summary="ModelOnly" class="alert alert-danger text-center" role="alert"></div> *@
+
+
+                                    <form asp-action="Login" method="post" class="user needs-validation" novalidate>
+                                        @* Added needs-validation and novalidate for Bootstrap styling *@
+                                        @Html.AntiForgeryToken() @* Good practice to include explicitly *@
+                                        <div class="form-group">
+                                            <input asp-for="Email" class="form-control form-control-user" placeholder="Enter Email Address..." required />
+                                            <span asp-validation-for="Email" class="text-danger d-block small pl-3"></span> @* d-block small pl-3 for better styling *@
+                                            <div class="invalid-feedback ml-3">Please enter your email address.</div> @* For Bootstrap validation styling *@
+                                        </div>
+                                        <div class="form-group">
+                                            <input asp-for="Password" class="form-control form-control-user" type="password" placeholder="Password" required />
+                                            <span asp-validation-for="Password" class="text-danger d-block small pl-3"></span>
+                                            <div class="invalid-feedback ml-3">Please enter your password.</div> @* For Bootstrap validation styling *@
+                                        </div>
+                                        @* The "Remember Me" checkbox was missing its input field, added it.
+                                           However, your LoginViewModel and LoginDto don't have a RememberMe property.
+                                           If you want this functionality, you'll need to add it to both,
+                                           and then pass it to _signInManager.PasswordSignInAsync(..., model.RememberMe, ...)
+                                        *@
+                                      
+                                        <button type="submit" class="btn btn-primary btn-user btn-block">Login</button>
+
+                                        @* Removed this section as it's now above the form *@
+                                        @* @if (ViewData["ErrorMessage"] != null)
+                                        {
+                                            <div class="alert alert-danger mt-3">@ViewData["ErrorMessage"]</div>
+                                        } *@
+                                    </form>
+                                    <hr>
+                                  
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="~/vendor/jquery/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/vendor/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+    <script src="~/vendor/jquery-easing/jquery.easing.min.js" asp-append-version="true"></script>
+    <script src="~/js/sb-admin-2.min.js" asp-append-version="true"></script>
+    @await Html.PartialAsync("_ValidationScriptsPartial")
+    <script>
+        // Bootstrap client-side validation styling
+        (function () {
+            'use strict';
+            window.addEventListener('load', function () {
+                var forms = document.getElementsByClassName('needs-validation');
+                var validation = Array.prototype.filter.call(forms, function (form) {
+                    form.addEventListener('submit', function (event) {
+                        if (form.checkValidity() === false) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                        form.classList.add('was-validated');
+                    }, false);
+                });
+            }, false);
+        })();
+    </script>
+</body>
+</html>

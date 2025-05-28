@@ -1,0 +1,320 @@
+﻿@model IEnumerable<NedSwiss.Core.Models.ViewModels.Client.ClientViewModel>
+@using NedSwiss.Core.Enums
+@{
+    ViewData["Title"] = "Manage Clients";
+    Layout = "_Layout";
+    var pageIndex = ViewBag.PageIndex ?? 1;
+    var pageSize = ViewBag.PageSize ?? 10;
+    var totalCount = ViewBag.TotalCount ?? 0;
+    var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
+    var search = ViewBag.Search as string ?? "";
+    var category = ViewBag.Category as string ?? "";
+}
+
+@section Styles {
+    <style>
+        .client-row:hover {
+            background-color: #f8f9fa;
+        }
+
+        .action-buttons .btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+            margin: 0 2px;
+        }
+
+        .pagination .page-item.active .page-link {
+            background-color: #4e73df;
+            border-color: #4e73df;
+        }
+
+        .pagination .page-link {
+            color: #4e73df;
+        }
+
+        @@media (max-width: 768px) {
+            .table-responsive {
+                border: 0;
+            }
+
+                .table-responsive table {
+                    width: 100%;
+                    margin-bottom: 1rem;
+                    display: block;
+                    overflow-x: auto;
+                }
+
+            .action-buttons {
+                white-space: nowrap;
+            }
+        }
+    </style>
+}
+
+@section Scripts {
+    <script>
+        function submitFilterForm() {
+            document.getElementById('filterForm').submit();
+        }
+
+        function changePageSize() {
+            document.getElementById('pageSize').value = document.getElementById('pageSizeSelect').value;
+            submitFilterForm();
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set initial values from server
+            document.getElementById('searchInput').value = '@search';
+            document.getElementById('categoryFilter').value = '@category';
+            document.getElementById('pageSizeSelect').value = '@pageSize';
+
+            // Make rows clickable
+            document.querySelectorAll('.client-row').forEach(row => {
+                row.addEventListener('click', function(e) {
+                    if (!e.target.classList.contains('btn') && e.target.tagName !== 'A') {
+                        const clientId = this.getAttribute('data-client-id');
+                        if (clientId) {
+                            window.location.href = `@Url.Action("ViewClient", "Clients")?clientId=${clientId}`;
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+}
+
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Manage Clients</h1>
+        <div>
+            <a href="@Url.Action("AddClient", "Clients")" class="d-none d-sm-inline-block btn btn-sm btn-success shadow-sm">
+                <i class="fas fa-plus fa-sm text-white-50"></i> Add Client
+            </a>
+        </div>
+    </div>
+
+    <!-- Message Alert -->
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Message"]
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    }
+
+    <!-- Filter Form -->
+    <form id="filterForm" asp-action="Index" method="get" class="mb-4">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary">
+                <h6 class="m-0 font-weight-bold text-white">
+                    <i class="fas fa-filter mr-2"></i>Filter Options
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="small font-weight-bold text-primary">Search</label>
+                        <div class="input-group">
+                            <input type="text" id="searchInput" name="search" class="form-control"
+                                   placeholder="Search by name..." value="@search" />
+                            <div class="input-group-append">
+                                <button class="btn btn-primary" type="submit">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="small font-weight-bold text-primary">Category</label>
+                        <select id="categoryFilter" name="category" class="form-control" onchange="submitFilterForm()">
+                            <option value="">All Categories</option>
+                            @foreach (Category cat in Enum.GetValues(typeof(Category)))
+                            {
+                                <option value="@((int)cat)" selected="@(category == ((int)cat).ToString() ? "selected" : null)">@cat</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="small font-weight-bold text-primary">Items Per Page</label>
+                        <div class="input-group">
+                            <select id="pageSizeSelect" class="form-control" onchange="changePageSize()">
+                                <option value="5">5</option>
+                                <option value="10">10</option>
+                                <option value="20">20</option>
+                                <option value="50">50</option>
+                            </select>
+                            <input type="hidden" id="pageSize" name="pageSize" value="@pageSize" />
+                            <input type="hidden" name="page" value="1" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- Clients Table -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary">
+            <h6 class="m-0 font-weight-bold text-white">
+                <i class="fas fa-users mr-2"></i>Client List
+            </h6>
+            <span class="badge badge-light">Total: @totalCount</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered" width="100%" cellspacing="0">
+                    <thead class="bg-gray-200">
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Business</th>
+                            <th>Contact</th>
+                            <th>Recommendation</th>
+                            <th>Category</th>
+                            <th>ContactType</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var client in Model)
+                        {
+                            <tr class="client-row" data-client-id="@client.ClientId">
+                                <td>@client.ClientId</td>
+                                <td>@client.Name</td>
+                                <td>@client.Business</td>
+                                <td>@client.Contact</td>
+                                <td>@client.Recommendation</td>
+                                <td>@client.Category</td>
+                                <td>@client.ContactType</td>
+
+                                <td class="action-buttons">
+                                    <a href="@Url.Action("ViewClient", "Clients", new { clientId = client.ClientId })"
+                                       class="btn btn-info btn-sm" title="View">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="@Url.Action("EditClient", "Clients", new { clientId = client.ClientId })"
+                                       class="btn btn-warning btn-sm" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </td>
+
+                            </tr>
+                        }
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center">No clients found</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <!-- ADD THE PAGINATION HERE -->
+                @if (totalCount > 0)
+                {
+                    <div class="row mt-3">
+                        <div class="col-md-6">
+                            <div class="dataTables_info">
+                                Showing @((pageIndex - 1) * pageSize + 1) to @Math.Min(pageIndex * pageSize, totalCount) of @totalCount entries
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            @if (totalPages > 1)
+                            {
+                                <nav aria-label="Page navigation" class="float-md-right">
+                                    <ul class="pagination pagination-sm">
+                                        <!-- First Page -->
+                                        <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
+                                            <a class="page-link" href="@Url.Action("Index", new { page = 1, pageSize, search, category })">
+                                                <i class="fas fa-angle-double-left"></i>
+                                            </a>
+                                        </li>
+
+                                        <!-- Page Numbers -->
+                                        @for (int i = Math.Max(1, pageIndex - 2); i <= Math.Min(totalPages, pageIndex + 2); i++)
+                                        {
+                                            <li class="page-item @(i == pageIndex ? "active" : "")">
+                                                <a class="page-link" href="@Url.Action("Index", new { page = i, pageSize, search, category })">@i</a>
+                                            </li>
+                                        }
+
+                                        <!-- Last Page -->
+                                        <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
+                                            <a class="page-link" href="@Url.Action("Index", new { page = totalPages, pageSize, search, category })">
+                                                <i class="fas fa-angle-double-right"></i>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </nav>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-info mt-3">No clients found matching your criteria</div>
+                }
+
+            </div>
+
+            <!-- Pagination -->
+            @if (totalPages > 1)
+            {
+                <nav aria-label="Page navigation">
+                    <ul class="pagination justify-content-center mt-4">
+                        <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               href="@Url.Action("Index", new { page = 1, pageSize = pageSize, search = search, category = category })">
+                                <i class="fas fa-angle-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               href="@Url.Action("Index", new { page = pageIndex - 1, pageSize = pageSize, search = search, category = category })">
+                                <i class="fas fa-angle-left"></i>
+                            </a>
+                        </li>
+
+                        @{
+                            int startPage = Math.Max(1, pageIndex - 2);
+                            int endPage = Math.Min(totalPages, pageIndex + 2);
+
+                            if (startPage > 1)
+                            {
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            }
+
+                            for (int i = startPage; i <= endPage; i++)
+                            {
+                                <li class="page-item @(i == pageIndex ? "active" : "")">
+                                    <a class="page-link"
+                                       href="@Url.Action("Index", new { page = i, pageSize = pageSize, search = search, category = category })">@i</a>
+                                </li>
+                            }
+
+                            if (endPage < totalPages)
+                            {
+                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                            }
+                        }
+
+                        <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
+                            <a class="page-link"
+                               href="@Url.Action("Index", new { page = pageIndex + 1, pageSize = pageSize, search = search, category = category })">
+                                <i class="fas fa-angle-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
+                            <a class="page-link"
+                               href="@Url.Action("Index", new { page = totalPages, pageSize = pageSize, search = search, category = category })">
+                                <i class="fas fa-angle-double-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+</div>

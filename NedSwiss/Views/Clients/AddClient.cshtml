@@ -1,0 +1,162 @@
+@model NedSwiss.Core.Models.ViewModels.Client.ClientCreateViewModel
+@using NedSwiss.Core.Enums
+@{
+    ViewData["Title"] = "Add New Client";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <style>
+        .validation-summary-errors ul {
+            list-style: none;
+            padding-left: 0;
+            margin-bottom: 0;
+        }
+
+        .field-validation-error {
+            color: #e74a3b;
+            font-size: 0.875rem;
+        }
+
+        .input-validation-error {
+            border-color: #e74a3b;
+        }
+
+        @@media (max-width: 768px) {
+            .form-actions {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+                .form-actions .btn {
+                    width: 100%;
+                    margin-left: 0 !important;
+                }
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Add New Client</h1>
+        <a href="@Url.Action("Index", "Clients")" class="d-inline-block btn btn-sm btn-secondary shadow-sm">
+            <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to Clients
+        </a>
+    </div>
+
+    <!-- Add Client Card -->
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-success">
+                    <h6 class="m-0 font-weight-bold text-white">
+                        <i class="fas fa-user-plus mr-2"></i>New Client Information
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="AddClient" method="post" autocomplete="off">
+                        <!-- Validation Summary -->
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger mb-4"></div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="Name" class="font-weight-bold text-primary">Client Name *</label>
+                                    <input asp-for="Name" class="form-control" />
+                                    <span asp-validation-for="Name" class="text-danger"></span>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label asp-for="Business" class="font-weight-bold text-primary">Business Name</label>
+                                    <input asp-for="Business" class="form-control" />
+                                    <span asp-validation-for="Business" class="text-danger"></span>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label asp-for="Services" class="font-weight-bold text-primary">Services</label>
+                                    <input asp-for="Services" class="form-control" />
+                                    <span asp-validation-for="Services" class="text-danger"></span>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label asp-for="Notes" class="font-weight-bold text-primary">Notes</label>
+                                    <textarea asp-for="Notes" class="form-control" rows="3"></textarea>
+                                    <span asp-validation-for="Notes" class="text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label asp-for="Recommendation" class="font-weight-bold text-primary">Recommendation</label>
+                                    <select asp-for="Recommendation" class="form-control">
+                                        <option value="">Select Recommendation</option>
+                                        @foreach (Recommendation rec in Enum.GetValues(typeof(Recommendation)))
+                                        {
+                                            <option value="@rec">@rec</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="Recommendation" class="text-danger"></span>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label asp-for="Contact" class="font-weight-bold text-primary">Contact Info *</label>
+                                    <input asp-for="Contact" class="form-control" />
+                                    <span asp-validation-for="Contact" class="text-danger"></span>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label asp-for="Category" class="font-weight-bold text-primary">Client Category</label>
+                                    <select asp-for="Category" class="form-control">
+                                        <option value="">Select Category</option>
+                                        @foreach (Category cat in Enum.GetValues(typeof(Category)))
+                                        {
+                                            <option value="@cat">@cat</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="Category" class="text-danger"></span>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label asp-for="ContactType" class="font-weight-bold text-primary">Contact Type</label>
+                                    <select asp-for="ContactType" class="form-control">
+                                        <option value="">Select Contact Type</option>
+                                        @foreach (ContactType ct in Enum.GetValues(typeof(ContactType)))
+                                        {
+                                            <option value="@ct">@ct</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="ContactType" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 d-flex flex-wrap justify-content-end form-actions">
+                            <button type="submit" class="btn btn-primary shadow-sm">
+                                <i class="fas fa-save mr-2"></i>Save Client
+                            </button>
+                            <a href="@Url.Action("Index", "Clients")" class="btn btn-secondary shadow-sm ml-2">
+                                <i class="fas fa-times mr-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(document).ready(function() {
+            // Initialize select controls
+            $('select').addClass('form-control');
+
+            // Set default empty options for enums
+            $('#Recommendation').val('');
+            $('#Category').val('');
+            $('#ContactType').val('');
+        });
+    </script>
+}

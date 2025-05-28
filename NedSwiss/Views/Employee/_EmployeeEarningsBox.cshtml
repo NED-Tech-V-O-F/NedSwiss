@@ -1,0 +1,12 @@
+@model NedSwiss.Core.DTOs.EmployeeEarningsDto
+
+@if (Model == null || Model.Amount == 0)
+{
+    <div class="alert alert-info">No earnings for the selected period.</div>
+}
+else
+{
+    <div class="alert alert-success text-center" style="font-size:1.3rem;">
+        <strong>Earnings:</strong> @Model.Amount.ToString("C2") @Model.Currency
+    </div>
+}

@@ -1,0 +1,130 @@
+@model NedSwiss.Core.Models.ViewModels.Client.ClientViewModel
+@using NedSwiss.Core.Enums
+@{
+    ViewData["Title"] = "View Client";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <style>
+        .client-detail-label {
+            font-weight: 600;
+            color: #4e73df;
+            margin-bottom: 0.25rem;
+        }
+
+        .client-detail-value {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #e3e6f0;
+            word-break: break-word;
+        }
+
+        @@media (max-width: 768px) {
+            .client-detail-card {
+                padding: 1rem;
+            }
+
+            .client-detail-row {
+                flex-direction: column;
+            }
+
+            .client-detail-col {
+                width: 100%;
+                padding: 0;
+            }
+
+            .client-detail-actions {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+                .client-detail-actions .btn {
+                    width: 100%;
+                    margin-left: 0 !important;
+                }
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Client Details</h1>
+        <a href="@Url.Action("Index", "Clients")" class="d-inline-block btn btn-sm btn-primary shadow-sm">
+            <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to Clients
+        </a>
+    </div>
+
+    <!-- Client Details Card -->
+    <div class="row">
+        <div class="col-12 col-lg-8 mx-auto">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary">
+                    <h6 class="m-0 font-weight-bold text-white text-truncate">
+                        <i class="fas fa-address-card mr-2"></i>@Model.Name
+                    </h6>
+                    <span class="badge bg-white text-primary">ID: @Model.ClientId</span>
+                </div>
+                <div class="card-body client-detail-card">
+                    <div class="row client-detail-row">
+                        <!-- Left Column -->
+                        <div class="col-md-6 client-detail-col">
+                            <div class="mb-3">
+                                <div class="client-detail-label">Business</div>
+                                <div class="client-detail-value">@Model.Business</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="client-detail-label">Services</div>
+                                <div class="client-detail-value">@Model.Services</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="client-detail-label">Notes</div>
+                                <div class="client-detail-value">@Model.Notes</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="client-detail-label">Last Contact</div>
+                                <div class="client-detail-value">@Model.LastContact</div>
+                            </div>
+                        </div>
+
+                        <!-- Right Column -->
+                        <div class="col-md-6 client-detail-col">
+                            <div class="mb-3">
+                                <div class="client-detail-label">Recommendation</div>
+                                <div class="client-detail-value">@Model.Recommendation</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="client-detail-label">Contact</div>
+                                <div class="client-detail-value">@Model.Contact</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="client-detail-label">Category</div>
+                                <div class="client-detail-value">@Model.Category</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="client-detail-label">Contact Type</div>
+                                <div class="client-detail-value">@Model.ContactType</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="mt-4 d-flex flex-wrap justify-content-end client-detail-actions">
+                        <a href="@Url.Action("Index", "Clients")" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left mr-2"></i>Back to List
+                        </a>
+                        <a href="@Url.Action("EditClient", "Clients", new { clientId = Model.ClientId })" class="btn btn-primary ml-2">
+                            <i class="fas fa-edit mr-2"></i>Edit Client
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

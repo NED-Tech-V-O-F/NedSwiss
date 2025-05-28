@@ -1,0 +1,103 @@
+﻿@using NedSwiss.Core.Models.ViewModels.AiAssistant
+@model AssistantViewModel
+@{
+    ViewData["Title"] = "مساعد نيد سويس الذكي";
+    Layout = "_Layout";
+}
+
+<div class="container-fluid">
+
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">
+            <i class="fas fa-robot mr-2"></i>@ViewData["Title"]
+        </h1>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState[nameof(Model.Question)] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @Html.ValidationMessageFor(m => m.Question)
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 bg-primary">
+            <h6 class="m-0 font-weight-bold text-white"><i class="fas fa-question-circle mr-2"></i>اطرح سؤالاً</h6>
+        </div>
+        <div class="card-body">
+            <form method="POST" asp-controller="Assistant" asp-action="Index" class="needs-validation" novalidate>
+                @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label asp-for="Question" class="form-label small font-weight-bold text-primary"></label>
+                    <textarea asp-for="Question" class="form-control" rows="4" required placeholder="اكتب سؤالك هنا..."></textarea>
+                    <span asp-validation-for="Question" class="text-danger small"></span>
+                    <div class="invalid-feedback">الرجاء إدخال سؤالك.</div>
+                </div>
+
+                <button type="submit" class="btn btn-success btn-icon-split">
+                    <span class="icon text-white-50"><i class="fas fa-paper-plane"></i></span>
+                    <span class="text">أرسل</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.HasAnswer)
+    {
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 bg-info">
+                <h6 class="m-0 font-weight-bold text-white"><i class="fas fa-brain mr-2"></i>@Html.DisplayNameFor(m => m.Answer)</h6>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-light mb-0" style="white-space: pre-wrap; background-color: #f8f9fc; border-color: #e3e6f0;">@Model.Answer</div>
+            </div>
+        </div>
+    }
+    else if (Context.Request.Method == "POST" && ViewData.ModelState.IsValid && string.IsNullOrEmpty(Model.Answer))
+    {
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 bg-warning">
+                <h6 class="m-0 font-weight-bold text-dark"><i class="fas fa-exclamation-triangle mr-2"></i>Notification</h6>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">لم يتم استلام رد. قد يكون هناك خطأ ما أو أن السؤال لم ينتج عنه رد واضح.</p>
+            </div>
+        </div>
+    }
+
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        (function () {
+            'use strict';
+            window.addEventListener('load', function () {
+                var forms = document.getElementsByClassName('needs-validation');
+                if (forms.length > 0 && forms[0].elements['Question']) {
+                     forms[0].elements['Question'].focus();
+                }
+                Array.prototype.filter.call(forms, function (form) {
+                    form.addEventListener('submit', function (event) {
+                        if (form.checkValidity() === false) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                        form.classList.add('was-validated');
+                    }, false);
+                });
+            }, false);
+        })();
+    </script>
+}

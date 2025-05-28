@@ -1,0 +1,149 @@
+@model NedSwiss.Core.Models.ViewModels.Employee.EmployeeViewModel
+@{
+    ViewData["Title"] = "Employee Details";
+    Layout = "_Layout";
+}
+
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">Employee Details</h1>
+        <div>
+            <a href="@Url.Action("Employees", "Employee")" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
+                <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to List
+            </a>
+        </div>
+    </div>
+
+    <!-- Message Alert -->
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["Message"]
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+        </div>
+    }
+
+    <!-- Employee Details Card -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary">
+            <h6 class="m-0 font-weight-bold text-white">
+                <i class="fas fa-user-tie mr-2"></i>@Model.Name
+            </h6>
+            <div>
+                @if (Model.Status?.ToLower() == "active")
+                {
+                    <span class="badge badge-success">Active</span>
+                }
+                else
+                {
+                    <span class="badge badge-danger">Inactive</span>
+                }
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <span class="small font-weight-bold text-primary">Employee ID</span>
+                        <div class="form-control-plaintext">@Model.EmployeeId</div>
+                    </div>
+                    <div class="mb-3">
+                        <span class="small font-weight-bold text-primary">Position</span>
+                        <div class="form-control-plaintext">@Model.Position</div>
+                    </div>
+                    <div class="mb-3">
+                        <span class="small font-weight-bold text-primary">Department</span>
+                        <div class="form-control-plaintext">@Model.Department</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <span class="small font-weight-bold text-primary">Email</span>
+                        <div class="form-control-plaintext">@Model.Email</div>
+                    </div>
+                    <div class="mb-3">
+                        <span class="small font-weight-bold text-primary">Phone</span>
+                        <div class="form-control-plaintext">@Model.Phone</div>
+                    </div>
+                    <div class="mb-3">
+                        <span class="small font-weight-bold text-primary">Appointment Date</span>
+                        <div class="form-control-plaintext">@Model.LastUpdate</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <span class="small font-weight-bold text-primary">Tasks Assigned</span>
+                        <div class="form-control-plaintext">@Model.TasksAssigned</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <span class="small font-weight-bold text-primary">Notes</span>
+                <div class="card bg-light p-3">
+                    @(string.IsNullOrEmpty(Model.Notes) ? "No notes available" : Model.Notes)
+                </div>
+            </div>
+        </div>
+        <div class="card-footer text-right">
+            <a href="@Url.Action("EditEmployee", "Employee", new { employeeId = Model.EmployeeId })" class="btn btn-primary">
+                <i class="fas fa-edit fa-sm text-white-50"></i> Edit
+            </a>
+        </div>
+    </div>
+
+    <!-- Earnings Calculator Card -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-info">
+            <h6 class="m-0 font-weight-bold text-white">
+                <i class="fas fa-calculator mr-2"></i>Earnings Calculator
+            </h6>
+        </div>
+        <div class="card-body">
+            <form id="earningsForm" class="row g-3 align-items-end">
+                <input type="hidden" id="employeeId" name="employeeId" value="@Model.EmployeeId" />
+                <div class="col-md-3">
+                    <label for="startDate" class="small font-weight-bold text-primary">Start Date</label>
+                    <input type="date" id="startDate" name="startDate" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <label for="endDate" class="small font-weight-bold text-primary">End Date</label>
+                    <input type="date" id="endDate" name="endDate" class="form-control" required />
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary btn-icon-split">
+                        <span class="icon text-white-50">
+                            <i class="fas fa-chart-line"></i>
+                        </span>
+                        <span class="text">Show Earnings</span>
+                    </button>
+                </div>
+            </form>
+            <div id="earningsBox" class="mt-4"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('earningsForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var employeeId = document.getElementById('employeeId').value;
+            var startDate = document.getElementById('startDate').value;
+            var endDate = document.getElementById('endDate').value;
+            if (!startDate || !endDate) return;
+
+            fetch(`@Url.Action("GetEmployeeEarnings", "Employee")?employeeId=${employeeId}&startDate=${startDate}&endDate=${endDate}`)
+                .then(response => response.text())
+                .then(html => {
+                    document.getElementById('earningsBox').innerHTML = html;
+                });
+        });
+    </script>
+}

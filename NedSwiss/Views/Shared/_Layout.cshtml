@@ -1,0 +1,330 @@
+﻿@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+@{
+    var session = HttpContextAccessor.HttpContext.Session;
+    var employeeRoles = session.GetString("employee_roles") ?? "";
+    var isAdmin = employeeRoles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
+    var employeeName = session.GetString("employee_name");
+    var isAuthenticated = !string.IsNullOrEmpty(employeeName);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>@ViewData["Title"] - NED Swiss App</title>
+    <link href="~/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" asp-append-version="true" />
+    <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i" rel="stylesheet" />
+    <link href="~/css/sb-admin-2.min.css" rel="stylesheet" asp-append-version="true" />
+
+    <style>
+        /* Mobile menu styles */
+        .mobile-menu-toggle {
+            display: none;
+            position: fixed;
+            right: 15px;
+            top: 15px;
+            z-index: 1040;
+            background: #4e73df;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            text-align: center;
+            line-height: 45px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            cursor: pointer;
+        }
+
+            .mobile-menu-toggle:hover {
+                background: #375ad0;
+            }
+
+        /* Use @@media to escape Razor parsing */
+        @@media (max-width: 768px) {
+            #wrapper {
+                overflow-x: hidden;
+                position: relative;
+                left: 0;
+                transition: left 0.3s ease-in-out;
+            }
+
+            .sidebar {
+                width: 250px;
+                height: 100vh;
+                position: fixed;
+                z-index: 1035;
+                left: -250px;
+                top: 0;
+                transition: left 0.3s ease-in-out;
+                box-shadow: 0 0 20px rgba(0,0,0,0.3);
+            }
+
+            #wrapper.menu-open {
+                left: 0;
+            }
+
+                #wrapper.menu-open .sidebar {
+                    left: 0;
+                }
+
+            .mobile-menu-toggle {
+                display: block;
+            }
+
+            .sidebar-overlay {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0,0,0,0.5);
+                z-index: 1030;
+                opacity: 0;
+                transition: opacity 0.3s ease-in-out;
+            }
+
+            #wrapper.menu-open .sidebar-overlay {
+                display: block;
+                opacity: 1;
+            }
+            /* Prevent body scroll when menu is open */
+            body.menu-open {
+                overflow: hidden;
+            }
+            /* Adjust content wrapper for mobile */
+            #content-wrapper {
+                transition: transform 0.3s ease-in-out;
+            }
+        }
+
+        /* Desktop styles */
+        @@media (min-width: 769px) {
+            .mobile-menu-toggle {
+                display: none !important;
+            }
+
+            .sidebar-overlay {
+                display: none !important;
+            }
+        }
+    </style>
+    @RenderSection("Styles", required: false)
+</head>
+<body id="page-top">
+    <!-- Mobile Menu Toggle Button -->
+    <button class="mobile-menu-toggle" id="mobileMenuToggle" type="button">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- Page Wrapper -->
+    <div id="wrapper">
+        <!-- Mobile overlay (only visible when menu is open) -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <!-- Sidebar -->
+        <ul class="navbar-nav bg-gradient-primary sidebar sidebar-dark accordion" id="accordionSidebar">
+            <!-- Sidebar - Brand -->
+            <a class="sidebar-brand d-flex align-items-center justify-content-center" href="@Url.Action("Index", "Home")">
+                <div class="sidebar-brand-icon rotate-n-15">
+                    <i class="fas fa-laugh-wink"></i>
+                </div>
+                <div class="sidebar-brand-text mx-3">NED Swiss</div>
+            </a>
+
+            <hr class="sidebar-divider my-0" />
+
+            <!-- Navigation Items -->
+            <li class="nav-item">
+                <a class="nav-link" href="@Url.Action("Index", "Home")">
+                    <i class="fas fa-fw fa-home"></i>
+                    <span>Home</span>
+                </a>
+            </li>
+
+            @if (isAuthenticated && isAdmin)
+            {
+                <hr class="sidebar-divider" />
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "Clients")">
+                        <i class="fas fa-fw fa-users"></i>
+                        <span>Clients</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "Finance")">
+                        <i class="fas fa-fw fa-money-bill"></i>
+                        <span>Finance</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "Archive")">
+                        <i class="fas fa-fw fa-archive"></i>
+                        <span>Archive</span>
+                    </a>
+                </li>
+               
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Employees", "Employee")">
+                        <i class="fas fa-fw fa-user-tie"></i>
+                        <span>Employees</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "Dashboard")">
+                        <i class="fas fa-fw fa-chart-bar"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+            }
+
+            @if (isAuthenticated)
+            {
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "Tasks")">
+                        <i class="fas fa-fw fa-tasks"></i>
+                        <span>Tasks</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Index", "Assistant")">
+                        <i class="fas fa-fw fa-robot"></i>
+                        <span>AI Assistant</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline w-100">
+                        <button type="submit" class="btn btn-link nav-link text-left w-100" style="color:inherit;">
+                            <i class="fas fa-sign-out-alt"></i>
+                            <span>Logout (@employeeName)</span>
+                        </button>
+                    </form>
+                </li>
+            }
+            else
+            {
+                <li class="nav-item">
+                    <a class="nav-link" href="@Url.Action("Login", "Account")">
+                        <i class="fas fa-fw fa-sign-in-alt"></i>
+                        <span>Login</span>
+                    </a>
+                </li>
+            }
+
+            <hr class="sidebar-divider d-none d-md-block" />
+            <div class="text-center d-none d-md-inline">
+                <button class="rounded-circle border-0" id="sidebarToggle"></button>
+            </div>
+        </ul>
+        <!-- End of Sidebar -->
+        <!-- Content Wrapper -->
+        <div id="content-wrapper" class="d-flex flex-column">
+            <!-- Main Content -->
+            <div id="content">
+                <div class="container-fluid pt-4 px-3 px-md-4">
+                    @RenderBody()
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <footer class="sticky-footer bg-white">
+                <div class="container my-auto">
+                    <div class="copyright text-center my-auto">
+                        <span>Copyright &copy; NED Swiss @DateTime.Now.Year</span>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Scroll to Top Button-->
+    <a class="scroll-to-top rounded" href="#page-top">
+        <i class="fas fa-angle-up"></i>
+    </a>
+
+    <script src="~/vendor/jquery/jquery.min.js" asp-append-version="true"></script>
+    <script src="~/vendor/bootstrap/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+    <script src="~/vendor/jquery-easing/jquery.easing.min.js" asp-append-version="true"></script>
+
+    @RenderSection("Scripts", required: false)
+
+    <script>
+        $(document).ready(function() {
+            var $wrapper = $('#wrapper');
+            var $mobileToggle = $('#mobileMenuToggle');
+            var $overlay = $('#sidebarOverlay');
+            var $body = $('body');
+
+            // Mobile menu toggle
+            $mobileToggle.on('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+
+                var isOpen = $wrapper.hasClass('menu-open');
+
+                if (isOpen) {
+                    closeMenu();
+                } else {
+                    openMenu();
+                }
+            });
+
+            // Close menu when clicking overlay
+            $overlay.on('click', function(e) {
+                e.preventDefault();
+                closeMenu();
+            });
+
+            // Close menu when clicking navigation links (mobile only)
+            $('.nav-link').on('click', function(e) {
+                if ($(window).width() <= 768 && $wrapper.hasClass('menu-open')) {
+                    // Don't prevent default for logout button
+                    if (!$(this).closest('form').length) {
+                        setTimeout(closeMenu, 100);
+                    } else {
+                        closeMenu();
+                    }
+                }
+            });
+
+            // Prevent clicks inside sidebar from closing menu
+            $('.sidebar').on('click', function(e) {
+                e.stopPropagation();
+            });
+
+            function openMenu() {
+                $wrapper.addClass('menu-open');
+                $body.addClass('menu-open');
+                $mobileToggle.find('i').removeClass('fa-bars').addClass('fa-times');
+            }
+
+            function closeMenu() {
+                $wrapper.removeClass('menu-open');
+                $body.removeClass('menu-open');
+                $mobileToggle.find('i').removeClass('fa-times').addClass('fa-bars');
+            }
+
+            // Handle window resize
+            function handleResize() {
+                if ($(window).width() > 768) {
+                    closeMenu();
+                }
+            }
+
+            // Initialize and bind resize event
+            handleResize();
+            $(window).on('resize', handleResize);
+
+            // Close menu on escape key
+            $(document).on('keydown', function(e) {
+                if (e.key === 'Escape' && $wrapper.hasClass('menu-open')) {
+                    closeMenu();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

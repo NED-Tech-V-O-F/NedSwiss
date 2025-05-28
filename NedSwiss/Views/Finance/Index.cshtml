@@ -1,0 +1,192 @@
+﻿@using Microsoft.AspNetCore.Http
+@using NedSwiss.Core.Models.ViewModels.Finance
+@inject IHttpContextAccessor HttpContextAccessor
+@model FinanceDashboardStatsViewModel
+
+@{
+
+    ViewData["Title"] = "Finance Dashboard";
+    Layout = "_Layout";
+
+    // Session details (optional here, but good for consistency if needed later)
+    var session = HttpContextAccessor.HttpContext.Session;
+    var employeeRoles = session.GetString("employee_roles") ?? "";
+    var isAdmin = employeeRoles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
+
+}
+@if (!isAdmin)
+
+{
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-primary">
+                    <h6 class="m-0 font-weight-bold text-white text-center">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Please Login
+                    </h6>
+                </div>
+                <div class="card-body text-center">
+                    <p class="lead">You need to log in as admin</p>
+                    <a href="@Url.Action("Login", "Account")" class="btn btn-primary btn-lg">
+                        <i class="fas fa-sign-in-alt mr-1"></i> Login Now
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+}
+
+else
+{
+
+
+
+    @section Styles {
+    <style>
+        .card-link-finance {
+        text-decoration: none;
+        color: inherit; /* Inherit text color from card */
+        display: block; /* Make the whole card area clickable */
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+
+        .card-link-finance:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15) !important; /* Ensure override if base card has shadow */
+        text-decoration: none; /* Ensure no underline on hover */
+        }
+
+        .card-link-finance .card-body {
+        transition: background-color 0.2s ease-in-out;
+        }
+
+        .card-link-finance:hover .card-body .text-gray-300 {
+        color: #a3a5a8 !important; /* Slightly darken icon on hover */
+        }
+
+        /* Custom gradient button like the original */
+        .btn-gradient-profit {
+        background: linear-gradient(135deg, #1cc88a, #17a673); /* Green gradient */
+        color: white;
+        border: none;
+        transition: opacity 0.2s ease-in-out;
+        }
+
+        .btn-gradient-profit:hover {
+        color: white;
+        opacity: 0.9;
+        }
+    </style>
+    @* Font Awesome is already included in _Layout.cshtml, so this line is redundant:
+           <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" /> *@
+}
+
+
+    <div class="container-fluid">
+
+        <!-- Page Heading -->
+        <div class="d-sm-flex align-items-center justify-content-between mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-dollar-sign mr-2"></i>Finance Dashboard
+            </h1>
+            @* Optional: Add a "Back" button or other actions here if needed
+        <a href="@Url.Action("Index", "Home")" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
+            <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to Home
+        </a> *@
+        </div>
+
+        <!-- Content Row: Finance Sections -->
+        <div class="row">
+
+            <!-- Revenues Card -->
+            <div class="col-xl-6 col-md-6 mb-4">
+                <a href="@Url.Action("Revenues", "Finance")" class="card-link-finance">
+                    <div class="card border-left-success shadow h-100">
+                        <div class="card-body">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                        Income
+                                    </div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">Manage Revenues</div>
+                                    <p class="card-text text-muted mt-2 mb-0" style="font-size: 0.9rem;">
+                                        View, add, and manage all company revenues. Analyze income streams.
+                                    </p>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-coins fa-3x text-gray-300"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Expenses Card -->
+            <div class="col-xl-6 col-md-6 mb-4">
+                <a href="@Url.Action("Expenses", "Finance")" class="card-link-finance">
+                    <div class="card border-left-danger shadow h-100">
+                        <div class="card-body">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col mr-2">
+                                    <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                        Outgoings
+                                    </div>
+                                    <div class="h5 mb-0 font-weight-bold text-gray-800">Manage Expenses</div>
+                                    <p class="card-text text-muted mt-2 mb-0" style="font-size: 0.9rem;">
+                                        Track, record, and manage all company expenses. Monitor spending.
+                                    </p>
+                                </div>
+                                <div class="col-auto">
+                                    <i class="fas fa-money-bill-wave fa-3x text-gray-300"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Profit & Loss Statement Section -->
+        <div class="row mt-md-2">
+            <div class="col-lg-12 mb-4">
+                <div class="card shadow">
+                    <div class="card-header py-3 bg-primary d-flex flex-row align-items-center justify-content-between">
+                        <h6 class="m-0 font-weight-bold text-white">
+                            <i class="fas fa-chart-pie mr-2"></i>Financial Summary
+                        </h6>
+                    </div>
+                    <div class="card-body text-center py-4">
+                        <p class="lead mb-3">Generate a comprehensive overview of your company's financial performance.</p>
+                        <a href="@Url.Action("ProfitLoss", "Finance")" class="btn btn-gradient-profit btn-lg btn-icon-split">
+                            <span class="icon text-white-50 py-2">
+                                <i class="fas fa-chart-line fa-lg"></i>
+                            </span>
+                            <span class="text py-2 px-3">View Profit & Loss Statement</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Optional: Placeholder for quick stats or recent activity -->
+        <div class="row">
+            <div class="col-md-6 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Quick Stats (Placeholder)</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">Total Revenue (This Month): $@Model.TotalRevenueThisMonth</p>
+                        <p class="text-muted">Total Expenses (This Month): $@Model.TotalExpensesThisMonth</p>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+
+    </div>
+
+}

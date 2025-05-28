@@ -1,0 +1,371 @@
+﻿@model IEnumerable<NedSwiss.Core.Models.ViewModels.Finance.RevenueViewModel>
+@inject IHttpContextAccessor HttpContextAccessor
+
+@using NedSwiss.Core.Enums 
+@{
+    ViewData["Title"] = "Manage Revenues";
+    Layout = "_Layout";
+    var session = HttpContextAccessor.HttpContext.Session;
+    var employeeRoles = session.GetString("employee_roles") ?? "";
+    var isAdmin = employeeRoles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
+
+    // ViewBag parameters for pagination and filtering
+    var pageIndex = ViewBag.PageIndex ?? 1;
+    var pageSize = ViewBag.PageSize ?? 10;
+    var totalCount = ViewBag.TotalCount ?? 0;
+    var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
+
+    var search = ViewBag.Search as string ?? "";
+    var paymentMethodFilter = ViewBag.PaymentMethod as string ?? ""; // For payment method filter
+    var statusFilter = ViewBag.Status as string ?? ""; // For status filter
+    var fromDate = ViewBag.FromDate as DateTime?;
+    var toDate = ViewBag.ToDate as DateTime?;
+
+    var totalAmount = ViewBag.TotalAmount ?? 0M; // Total amount for the current filtered/paged view or overall
+}
+@if (!isAdmin)
+
+{
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-primary">
+                    <h6 class="m-0 font-weight-bold text-white text-center">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Please Login
+                    </h6>
+                </div>
+                <div class="card-body text-center">
+                    <p class="lead">You need to log in as admin</p>
+                    <a href="@Url.Action("Login", "Account")" class="btn btn-primary btn-lg">
+                        <i class="fas fa-sign-in-alt mr-1"></i> Login Now
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+}
+else{
+@section Styles {
+    <style>
+        .table-row-hover:hover {
+            background-color: #f8f9fa;
+        }
+
+        .action-buttons .btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+            margin: 0 2px;
+        }
+
+        .pagination .page-item.active .page-link {
+            background-color: #4e73df;
+            border-color: #4e73df;
+        }
+
+        .pagination .page-link {
+            color: #4e73df;
+        }
+
+        .badge-status-Paid {
+            background-color: #1cc88a;
+            color: white;
+        }
+        /* Success */
+        .badge-status-Unpaid {
+            background-color: #e74a3b;
+            color: white;
+        }
+        /* Danger */
+        .badge-status-Pending {
+            background-color: #f6c23e;
+            color: white;
+        }
+        /* Warning */
+        .badge-status-Partial {
+            background-color: #36b9cc;
+            color: white;
+        }
+        /* Info */
+
+        .total-amount-badge {
+            font-size: 1.1rem;
+            padding: 0.5em 0.75em;
+        }
+
+        @@media (max-width: 768px) {
+            .table-responsive {
+                border: 0;
+            }
+
+                .table-responsive table {
+                    display: block;
+                    overflow-x: auto;
+                }
+
+            .action-buttons {
+                white-space: nowrap;
+            }
+
+            .filter-form-row > div {
+                margin-bottom: 0.75rem !important;
+            }
+        }
+    </style>
+@* Font Awesome is already included in _Layout.cshtml *@
+}
+
+@section Scripts {
+    <script>
+        function submitFilterForm() {
+            // Set page to 1 when filters change, except when only page navigation is used
+            const pageInput = document.getElementById('filterForm').querySelector('input[name="page"]');
+            if (pageInput && !event.target.classList.contains('page-link')) { // Check if not a pagination click
+                 pageInput.value = '1';
+            }
+            document.getElementById('filterForm').submit();
+        }
+
+        function changePageSize() {
+            document.getElementById('pageSizeHidden').value = document.getElementById('pageSizeSelect').value;
+            const pageInput = document.getElementById('filterForm').querySelector('input[name="page"]');
+            if(pageInput) pageInput.value = '1'; // Reset to page 1
+            submitFilterForm();
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // Set initial values for filters from server-side ViewBag
+            document.getElementById('searchInput').value = '@search';
+            document.getElementById('paymentMethodFilter').value = '@paymentMethodFilter';
+            document.getElementById('statusFilter').value = '@statusFilter';
+            document.getElementById('pageSizeSelect').value = '@pageSize';
+            if ('@fromDate?.ToString("yyyy-MM-dd")') {
+                 document.getElementById('fromDateFilter').value = '@fromDate?.ToString("yyyy-MM-dd")';
+            }
+            if ('@toDate?.ToString("yyyy-MM-dd")') {
+                 document.getElementById('toDateFilter').value = '@toDate?.ToString("yyyy-MM-dd")';
+            }
+        });
+    </script>
+}
+
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-coins mr-2"></i>Manage Revenues</h1>
+        <div>
+            <a href="@Url.Action("AddRevenue", "Finance")" class="d-none d-sm-inline-block btn btn-sm btn-success shadow-sm">
+                <i class="fas fa-plus fa-sm text-white-50"></i> Add New Revenue
+            </a>
+            <a href="@Url.Action("Index", "Finance")" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
+                <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to Finance Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Message Alert -->
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @Html.Raw(TempData["Message"])
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+    }
+
+    <!-- Filter Form -->
+    <form id="filterForm" asp-action="Revenues" asp-controller="Finance" method="get" class="mb-4">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary">
+                <h6 class="m-0 font-weight-bold text-white"><i class="fas fa-filter mr-2"></i>Filter Revenues</h6>
+            </div>
+            <div class="card-body">
+                <input type="hidden" name="page" value="@pageIndex" />
+                <input type="hidden" id="pageSizeHidden" name="pageSize" value="@pageSize" />
+                <div class="row filter-form-row">
+                    <div class="col-md-4 col-lg-3 mb-3">
+                        <label class="small font-weight-bold text-primary">Search</label>
+                        <div class="input-group">
+                            <input type="text" id="searchInput" name="search" class="form-control" placeholder="Client, Product/Service..." value="@search" />
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-lg-2 mb-3">
+                        <label class="small font-weight-bold text-primary">Payment Method</label>
+                        <select id="paymentMethodFilter" name="paymentMethod" class="form-control" onchange="submitFilterForm()">
+                            <option value="">All Methods</option>
+                            @foreach (var pm in Enum.GetValues(typeof(PaymentMethod)))
+                            {
+                                <option value="@pm.ToString()" selected="@(paymentMethodFilter == pm.ToString())">@System.Text.RegularExpressions.Regex.Replace(pm.ToString(), "([A-Z])", " $1").Trim()</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4 col-lg-2 mb-3">
+                        <label class="small font-weight-bold text-primary">Status</label>
+                        <select id="statusFilter" name="status" class="form-control" onchange="submitFilterForm()">
+                            <option value="">All Statuses</option>
+                            @foreach (var fs in Enum.GetValues(typeof(FinanceStatus)))
+                            {
+                                <option value="@fs.ToString()" selected="@(statusFilter == fs.ToString())">@fs.ToString()</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4 col-lg-2 mb-3">
+                        <label class="small font-weight-bold text-primary">From Date</label>
+                        <input type="date" id="fromDateFilter" name="fromDate" class="form-control" value="@fromDate?.ToString("yyyy-MM-dd")" onchange="submitFilterForm()" />
+                    </div>
+                    <div class="col-md-4 col-lg-2 mb-3">
+                        <label class="small font-weight-bold text-primary">To Date</label>
+                        <input type="date" id="toDateFilter" name="toDate" class="form-control" value="@toDate?.ToString("yyyy-MM-dd")" onchange="submitFilterForm()" />
+                    </div>
+                    <div class="col-md-4 col-lg-1 mb-3 d-flex align-items-end">
+                        <button class="btn btn-primary w-100" type="submit" title="Apply Filters"><i class="fas fa-search"></i></button>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-3">
+                        <label class="small font-weight-bold text-primary">Items Per Page</label>
+                        <select id="pageSizeSelect" class="form-control" onchange="changePageSize()">
+                            <option value="10" selected="@(pageSize == 10)">10</option>
+                            <option value="20" selected="@(pageSize == 20)">20</option>
+                            <option value="50" selected="@(pageSize == 50)">50</option>
+                            <option value="100" selected="@(pageSize == 100)">100</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- Revenues Table -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary">
+            <h6 class="m-0 font-weight-bold text-white"><i class="fas fa-list-alt mr-2"></i>Revenue List</h6>
+            <div>
+                <span class="badge badge-success total-amount-badge mr-2">Total Displayed: @ViewBag.CurrentPageTotalAmount?.ToString("C")</span>
+                <span class="badge badge-light">Records: @totalCount</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" width="100%" cellspacing="0">
+                    <thead class="bg-gray-200 text-gray-800">
+                        <tr>
+                            <th>ID</th>
+                            <th>Client Name</th>
+                            <th>Date</th>
+                            <th>Product/Service</th>
+                            <th>Amount</th>
+                            <th>Payment Method</th>
+                            <th>Status</th>
+                            <th>Notes</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="9" class="text-center py-4 text-muted">
+                                    <i class="fas fa-info-circle mr-1"></i> No revenues found matching your criteria.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var revenue in Model)
+                            {
+                                <tr class="table-row-hover">
+                                    <td>@revenue.Id</td>
+                                    <td>@revenue.ClientName</td>
+                                    <td>@revenue.Date.ToString("yyyy-MM-dd")</td>
+                                    <td>@revenue.ProductService</td>
+                                    <td>@revenue.Amount.ToString("C")</td>
+                                    <td>@System.Text.RegularExpressions.Regex.Replace(revenue.PaymentMethod.ToString(), "([A-Z])", " $1").Trim()</td>
+                                    <td>
+                                        <span class="badge badge-status-@revenue.Status.ToString()">
+                                            @revenue.Status.ToString()
+                                        </span>
+                                    </td>
+                                    <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@revenue.Notes">
+                                        @revenue.Notes
+                                    </td>
+                                    <td class="action-buttons text-center">
+                                        <a href="@Url.Action("EditRevenue", "Finance", new { id = revenue.Id })"
+                                           class="btn btn-warning btn-sm" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                            <form asp-action="DeleteRevenue" asp-route-id="@revenue.Id" method="post" class="d-inline" onsubmit="return confirm('Are you sure?');">
+                                                <button type="submit" class="btn btn-danger btn-sm" title="Delete"><i class="fas fa-trash"></i></button>
+                                            </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination & Overall Total -->
+            <div class="row mt-3 align-items-center">
+                <div class="col-md-4 mb-2 mb-md-0">
+                    @if (totalCount > 0)
+                    {
+                        <div class="dataTables_info text-muted">
+                            Showing @((pageIndex - 1) * pageSize + 1) to @Math.Min(pageIndex * pageSize, totalCount) of @totalCount entries
+                        </div>
+                    }
+                </div>
+                <div class="col-md-4 mb-2 mb-md-0 text-center text-md-right font-weight-bold">
+                    @if (ViewBag.OverallTotalAmount != null && (totalCount > pageSize || !string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(paymentMethodFilter) || !string.IsNullOrEmpty(statusFilter) || fromDate != null || toDate != null))
+                    {
+                        <span class="badge badge-info total-amount-badge">Overall Total (All Pages): @ViewBag.OverallTotalAmount?.ToString("C")</span>
+                    }
+                    else if (ViewBag.OverallTotalAmount != null && totalCount <= pageSize) // If only one page and no filters, current is overall
+                    {
+                        <span class="badge badge-info total-amount-badge">Overall Total: @ViewBag.OverallTotalAmount?.ToString("C")</span>
+                    }
+                </div>
+                <div class="col-md-4">
+                    @if (totalPages > 1)
+                    {
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination pagination-sm justify-content-center justify-content-md-end mb-0">
+                                <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
+                                    <a class="page-link" href="@Url.Action("Revenues", new { page = 1, pageSize, search, paymentMethod = paymentMethodFilter, status = statusFilter, fromDate = fromDate?.ToString("yyyy-MM-dd"), toDate = toDate?.ToString("yyyy-MM-dd") })" title="First"><i class="fas fa-angle-double-left"></i></a>
+                                </li>
+                                <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
+                                    <a class="page-link" href="@Url.Action("Revenues", new { page = Math.Max(1, pageIndex - 1), pageSize, search, paymentMethod = paymentMethodFilter, status = statusFilter, fromDate = fromDate?.ToString("yyyy-MM-dd"), toDate = toDate?.ToString("yyyy-MM-dd") })" title="Previous"><i class="fas fa-angle-left"></i></a>
+                                </li>
+                                @{
+                                    int startPage = Math.Max(1, pageIndex - 2);
+                                    int endPage = Math.Min(totalPages, pageIndex + 2);
+                                    if (startPage > 1)
+                                    {
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    }
+                                    for (int i = startPage; i <= endPage; i++)
+                                    {
+                                        <li class="page-item @(i == pageIndex ? "active" : "")"><a class="page-link" href="@Url.Action("Revenues", new { page = i, pageSize, search, paymentMethod = paymentMethodFilter, status = statusFilter, fromDate = fromDate?.ToString("yyyy-MM-dd"), toDate = toDate?.ToString("yyyy-MM-dd") })">@i</a></li>
+                                    }
+                                    if (endPage < totalPages)
+                                    {
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    }
+                                }
+                                <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
+                                    <a class="page-link" href="@Url.Action("Revenues", new { page = Math.Min(totalPages, pageIndex + 1), pageSize, search, paymentMethod = paymentMethodFilter, status = statusFilter, fromDate = fromDate?.ToString("yyyy-MM-dd"), toDate = toDate?.ToString("yyyy-MM-dd") })" title="Next"><i class="fas fa-angle-right"></i></a>
+                                </li>
+                                <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
+                                    <a class="page-link" href="@Url.Action("Revenues", new { page = totalPages, pageSize, search, paymentMethod = paymentMethodFilter, status = statusFilter, fromDate = fromDate?.ToString("yyyy-MM-dd"), toDate = toDate?.ToString("yyyy-MM-dd") })" title="Last"><i class="fas fa-angle-double-right"></i></a>
+                                </li>
+                            </ul>
+                        </nav>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+}

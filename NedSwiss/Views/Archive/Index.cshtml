@@ -1,0 +1,139 @@
+﻿@model NedSwiss.Core.Models.ViewModels.Archive.ArchiveRequestViewModel
+@{
+    ViewData["Title"] = "Data Export & Archive";
+    Layout = "_Layout";
+}
+
+@section Styles {
+@* Add any specific styles for this page if needed *@
+}
+
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-file-excel mr-2"></i>Data Export</h1>
+        @* Optional: Back button if needed
+        <a href="@Url.Action("Index", "Home")" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
+            <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to Home
+        </a> *@
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @Html.Raw(TempData["ErrorMessage"])
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+    }
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert alert-info alert-dismissible fade show" role="alert">
+            @Html.Raw(TempData["Message"])
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+    }
+
+
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 bg-primary">
+            <h6 class="m-0 font-weight-bold text-white"><i class="fas fa-cogs mr-2"></i>Export Options</h6>
+        </div>
+        <div class="card-body">
+            <form asp-action="ExportToExcel" asp-controller="Archive" method="post" class="needs-validation" novalidate>
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="DataType" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-database"></i></span>
+                            </div>
+                            <select asp-for="DataType" asp-items="Model.DataTypes" class="form-control" required>
+                                <option value="">-- Select Data Type --</option>
+                            </select>
+                        </div>
+                        <span asp-validation-for="DataType" class="text-danger small"></span>
+                        <div class="invalid-feedback">Please select a data type.</div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="StartDate" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-calendar-alt"></i></span>
+                            </div>
+                            <input asp-for="StartDate" type="date" class="form-control" required />
+                        </div>
+                        <span asp-validation-for="StartDate" class="text-danger small"></span>
+                        <div class="invalid-feedback">Start date is required.</div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="EndDate" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-calendar-check"></i></span>
+                            </div>
+                            <input asp-for="EndDate" type="date" class="form-control" required />
+                        </div>
+                        <span asp-validation-for="EndDate" class="text-danger small"></span>
+                        <div class="invalid-feedback">End date is required.</div>
+                    </div>
+                </div>
+
+                <div class="text-right mt-4">
+                    <button type="submit" class="btn btn-success btn-icon-split">
+                        <span class="icon text-white-50"><i class="fas fa-file-download"></i></span>
+                        <span class="text">Generate Excel Export</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        // Bootstrap client-side validation
+        (function () {
+            'use strict';
+            window.addEventListener('load', function () {
+                var forms = document.getElementsByClassName('needs-validation');
+                Array.prototype.filter.call(forms, function (form) {
+                    form.addEventListener('submit', function (event) {
+                        if (form.checkValidity() === false) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                        form.classList.add('was-validated');
+                    }, false);
+                });
+            }, false);
+        })();
+
+        // Optional: Date validation (start date <= end date) client-side
+        $(document).ready(function() {
+            $('#StartDate, #EndDate').on('change', function() {
+                var startDate = $('#StartDate').val();
+                var endDate = $('#EndDate').val();
+
+                if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+                    $('#StartDate')[0].setCustomValidity('Start date cannot be after end date.');
+                    // Optionally show a more prominent message or disable submit
+                } else {
+                    $('#StartDate')[0].setCustomValidity('');
+                }
+            });
+        });
+    </script>
+}

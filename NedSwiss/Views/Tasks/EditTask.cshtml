@@ -1,0 +1,268 @@
+﻿@model NedSwiss.Core.Models.ViewModels.Task.TaskEditViewModel
+@using NedSwiss.Core.Enums
+@{
+    ViewData["Title"] = "Edit Task";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <style>
+        .form-control[readonly],
+        select[disabled].form-control {
+            background-color: #eaecf4;
+            opacity: 0.8;
+            cursor: not-allowed;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-edit mr-2"></i>Edit Task (ID: @Model.TaskId)</h1>
+        <div>
+            <a href="@Url.Action("Index", "Tasks")" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
+                <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to Task List
+            </a>
+        </div>
+    </div>
+
+    <!-- Message Alert -->
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert @(TempData["MessageType"] as string ?? "alert-success") alert-dismissible fade show" role="alert">
+            @Html.Raw(TempData["Message"])
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">×</span></button>
+        </div>
+    }
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <strong>Please correct the following errors:</strong>
+            <ul class="mb-0">@foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <li>@error.ErrorMessage</li>
+                }</ul>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">×</span></button>
+        </div>
+    }
+
+    <!-- Form Card -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between" style="background-color: #ffc107;">
+            <h6 class="m-0 font-weight-bold text-dark"><i class="fas fa-pencil-alt mr-2"></i>Task Details</h6>
+        </div>
+        <div class="card-body">
+            <form asp-action="EditTask" method="post" enctype="multipart/form-data" class="needs-validation" novalidate autocomplete="off">
+                <input type="hidden" asp-for="TaskId" />
+                <input type="hidden" asp-for="ClientId" />
+                <input type="hidden" asp-for="IsAdmin" />
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row">
+                    <!-- Client Name -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="ClientName" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-user-tie"></i></span></div>
+                            <input asp-for="ClientName" class="form-control" readonly />
+                        </div>
+                        <span asp-validation-for="ClientName" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Contact Info -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="ContactInfo" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-phone-alt"></i></span></div>
+                            <input asp-for="ContactInfo" class="form-control" readonly />
+                        </div>
+                        <span asp-validation-for="ContactInfo" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Task Description -->
+                    <div class="col-md-12 mb-3">
+                        <label asp-for="TaskDescription" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-tasks"></i></span></div>
+                            @if (Model.IsAdmin)
+                            {
+                                <textarea asp-for="TaskDescription" class="form-control" rows="3" required></textarea>
+                            }
+                            else
+                            {
+                                <textarea asp-for="TaskDescription" class="form-control" rows="3" required readonly></textarea>
+                            }
+                        </div>
+                        <span asp-validation-for="TaskDescription" class="text-danger small"></span>
+                        <div class="invalid-feedback">Task description is required.</div>
+                    </div>
+
+                    <!-- Priority -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Priority" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-exclamation-triangle"></i></span></div>
+                            @if (Model.IsAdmin)
+                            {
+                                <select asp-for="Priority" class="form-control" asp-items="Html.GetEnumSelectList<Priority>()" required>
+                                    <option value="">-- Select Priority --</option>
+                                </select>
+                            }
+                            else
+                            {
+                                <select asp-for="Priority" class="form-control" asp-items="Html.GetEnumSelectList<Priority>()" required disabled>
+                                    <option value="">-- Select Priority --</option>
+                                </select>
+                            }
+                        </div>
+                        <span asp-validation-for="Priority" class="text-danger small"></span>
+                        <div class="invalid-feedback">Please select a priority.</div>
+                    </div>
+
+                    <!-- Deadline -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Deadline" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-calendar-alt"></i></span></div>
+                            <input asp-for="Deadline" class="form-control" type="date" value="@Model.Deadline.ToString("yyyy-MM-dd")" readonly />
+                        </div>
+                        <span asp-validation-for="Deadline" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Responsible -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Responsible" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-user-shield"></i></span></div>
+                            <input asp-for="Responsible" class="form-control" readonly />
+                        </div>
+                        <span asp-validation-for="Responsible" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Task Status -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="TaskStatus" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-spinner"></i></span></div>
+                            <select asp-for="TaskStatus" class="form-control" asp-items="Html.GetEnumSelectList<NedSwiss.Core.Enums.TaskStatus>()" required>
+                                <option value="">-- Select Status --</option>
+                            </select>
+                        </div>
+                        <span asp-validation-for="TaskStatus" class="text-danger small"></span>
+                        <div class="invalid-feedback">Please select a task status.</div>
+                    </div>
+
+                    <!-- Deadline Status -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="DeadlineStatus" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-hourglass-half"></i></span></div>
+                            <select asp-for="DeadlineStatus" class="form-control" asp-items="Html.GetEnumSelectList<DeadlineStatus>()" required disabled>
+                                <option value="">-- Select Deadline Status --</option>
+                            </select>
+                        </div>
+                        <span asp-validation-for="DeadlineStatus" class="text-danger small"></span>
+                        <div class="invalid-feedback">Please select a deadline status.</div>
+                    </div>
+
+                    <!-- Task Price -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="TaskPrice" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-dollar-sign"></i></span></div>
+                            @if (Model.IsAdmin)
+                            {
+                                <input asp-for="TaskPrice" class="form-control" type="number" step="0.01" placeholder="Task price (optional)" />
+                            }
+                            else
+                            {
+                                <input asp-for="TaskPrice" class="form-control" type="number" step="0.01" readonly />
+                            }
+                        </div>
+                        <span asp-validation-for="TaskPrice" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Task File Upload -->
+                    <div class="col-md-12 mb-3">
+                        @* Changed to full width for better layout with just one file input *@
+                        <label asp-for="TaskFile" class="small font-weight-bold text-primary">Upload New File (Optional)</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-paperclip"></i></span></div>
+                            <div class="custom-file">
+                                <input asp-for="TaskFile" type="file" class="custom-file-input" id="customFile">
+                                <label class="custom-file-label" for="customFile">Choose new file to replace existing (if any)...</label>
+                            </div>
+                        </div>
+                        <span asp-validation-for="TaskFile" class="text-danger small"></span>
+                    </div>
+
+                    <!-- Comments -->
+                    <div class="col-md-12 mb-3">
+                        <label asp-for="Comments" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-comments"></i></span></div>
+                            <textarea asp-for="Comments" class="form-control" rows="3" placeholder="Add any comments"></textarea>
+                        </div>
+                        <span asp-validation-for="Comments" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="text-right mt-4">
+                    <button type="submit" class="btn btn-warning btn-icon-split">
+                        <span class="icon text-white-50"><i class="fas fa-save"></i></span>
+                        <span class="text">Update Task</span>
+                    </button>
+                    <a href="@Url.Action("Index", "Tasks")" class="btn btn-secondary ml-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        (function () {
+            'use strict';
+            window.addEventListener('load', function () {
+                var forms = document.getElementsByClassName('needs-validation');
+                Array.prototype.filter.call(forms, function (form) {
+                    form.addEventListener('submit', function (event) {
+                        if (form.checkValidity() === false) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                        form.classList.add('was-validated');
+                    }, false);
+                });
+            }, false);
+        })();
+
+        $('#customFile').on('change', function () {
+            var fileName = $(this).val().split('\\').pop();
+            $(this).next('.custom-file-label').addClass("selected").html(fileName || "Choose new file to replace existing (if any)...");
+        });
+
+        $(document).ready(function () {
+            var dateInput = $('#Deadline');
+            if (dateInput.val()) {
+                try {
+                    var d = new Date('@Model.Deadline.ToString("o")');
+                    if (!isNaN(d.valueOf())) {
+                        var month = '' + (d.getMonth() + 1);
+                        var day = '' + d.getDate();
+                        var year = d.getFullYear();
+                        if (month.length < 2) month = '0' + month;
+                        if (day.length < 2) day = '0' + day;
+                        dateInput.val([year, month, day].join('-'));
+                    }
+                } catch (e) {
+                    console.error("Error formatting date:", e);
+                }
+            }
+        });
+    </script>
+}

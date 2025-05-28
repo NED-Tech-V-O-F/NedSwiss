@@ -1,0 +1,7 @@
+@model IEnumerable<string>
+<ul class="list-group">
+@foreach (var client in Model)
+{
+    <li class="list-group-item autocomplete-item">@client</li>
+}
+</ul>

@@ -1,0 +1,614 @@
+﻿@using Microsoft.AspNetCore.Http
+@using NedSwiss.Core.Enums
+@{
+    ViewData["Title"] = "Manage Tasks";
+    Layout = "_Layout";
+
+    var session = Context.RequestServices.GetService<IHttpContextAccessor>()?.HttpContext?.Session;
+    var employeeRoles = session?.GetString("employee_roles") ?? "";
+    var isAdmin = employeeRoles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
+    var employeeName = session?.GetString("employee_name");
+    var isAuthenticated = !string.IsNullOrEmpty(employeeName);
+
+
+    var pageIndex = ViewBag.PageIndex ?? 1;
+    var pageSize = ViewBag.PageSize ?? 10;
+    var totalCount = ViewBag.TotalCount ?? 0;
+    var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
+
+    var search = ViewBag.Search as string ?? "";
+    var priorityFilter = ViewBag.Priority as string ?? "";
+    var statusFilter = ViewBag.Status as string ?? ""; // String representation from filter
+}
+@model IEnumerable<NedSwiss.Core.Models.ViewModels.Task.TaskViewModel>
+
+@section Styles {
+    <style>
+        .task-row:hover {
+            background-color: #f8f9fa;
+        }
+
+        .action-buttons .btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+            margin: 0 2px;
+        }
+
+        .pagination .page-item.active .page-link {
+            background-color: #4e73df;
+            border-color: #4e73df;
+        }
+
+        .pagination .page-link {
+            color: #4e73df;
+        }
+        /* Priority Badges */
+        .badge-priority-High {
+            background-color: #e74a3b;
+            color: white;
+        }
+
+        .badge-priority-Medium {
+            background-color: #f6c23e;
+            color: #5a5c69;
+        }
+
+        .badge-priority-Low {
+            background-color: #1cc88a;
+            color: white;
+        }
+
+        .badge-priority-مستعجل {
+            background-color: #e74a3b;
+            color: white;
+        }
+
+        .badge-priority-متوسط {
+            background-color: #f6c23e;
+            color: #5a5c69;
+        }
+
+        .badge-priority-غير_مستعجل {
+            background-color: #1cc88a;
+            color: white;
+        }
+
+        /* Task Status Badges */
+        .badge-task-CompletedOnTime {
+            background-color: #1cc88a;
+            color: white;
+        }
+
+        .badge-task-CompletedLate {
+            background-color: #17a2b8;
+            color: white;
+        }
+
+        .badge-task-InProgress {
+            background-color: #f6c23e;
+            color: #5a5c69;
+        }
+
+        .badge-task-Overdue {
+            background-color: #e74a3b;
+            color: white;
+        }
+
+        .badge-task-Pending {
+            background-color: #858796;
+            color: white;
+        }
+
+        .badge-task-Cancelled {
+            background-color: #5a5c69;
+            color: white;
+        }
+        /* For direct Arabic enum value mapping if not handled by C# logic */
+        /* These are applied if the C# logic directly outputs the Arabic enum string for the class */
+        .badge-task-مكتملة {
+            background-color: #1cc88a;
+            color: white;
+        }
+
+        .badge-task-قيد_التنفيذ {
+            background-color: #f6c23e;
+            color: #5a5c69;
+        }
+
+        .badge-task-غير_مكتملة {
+            background-color: #858796;
+            color: white;
+        }
+
+
+        /* Status Legend */
+        .status-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 20px;
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            background-color: #f8f9fc;
+            border-radius: .35rem;
+            border: 1px solid #e3e6f0;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        .legend-color-box {
+            width: 15px;
+            height: 15px;
+            margin-right: 8px;
+            border: 1px solid #c8c9ce;
+            display: inline-block;
+            border-radius: .2rem;
+        }
+
+        /* Responsive Filter Form */
+        .filter-form-row .form-control,
+        .filter-form-row .btn {
+            font-size: 0.875rem;
+        }
+
+        .filter-form-row label {
+            font-size: 0.8rem;
+        }
+
+        @@media (max-width: 991px) {
+            .filter-form-row > .col-md-3 {
+                flex: 0 0 50%;
+                max-width: 50%;
+            }
+
+            .filter-form-row > .col-lg-3.mb-3 { /* Target the button's column specifically on this breakpoint */
+                flex: 0 0 100%;
+                max-width: 100%;
+            }
+        }
+
+        @@media (max-width: 767px) {
+            .table-responsive {
+                border: 0;
+            }
+
+                .table-responsive table {
+                    display: block;
+                    overflow-x: auto;
+                }
+
+            .action-buttons {
+                white-space: nowrap;
+            }
+
+            .filter-form-row > div {
+                flex: 0 0 100%;
+                max-width: 100%;
+                margin-bottom: 0.75rem !important;
+            }
+
+            .status-legend {
+                justify-content: center;
+                gap: 8px 15px;
+            }
+
+            .legend-item {
+                font-size: 0.8rem;
+            }
+
+            .pagination-sm .page-link {
+                padding: 0.25rem 0.5rem;
+                font-size: 0.75rem;
+            }
+
+            .dataTables_info {
+                text-align: center;
+                margin-bottom: 0.5rem;
+            }
+
+            .pagination-container .justify-content-md-end {
+                justify-content: center !important;
+            }
+
+            .page-heading-buttons .btn-sm {
+                margin-bottom: 5px;
+                margin-right: 5px; /* Add some right margin for stacked buttons */
+            }
+
+            .page-heading-buttons {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start; /* Align buttons to the start when stacked */
+            }
+
+            @@media (min-width: 576px) { /* sm breakpoint and up */
+                .page-heading-buttons {
+                    flex-direction: row; /* Revert to row for larger screens */
+                    align-items: center;
+                }
+
+                    .page-heading-buttons .btn-sm {
+                        margin-bottom: 0;
+                    }
+            }
+        }
+
+        .table th.text-nowrap, .table td.text-nowrap {
+            white-space: nowrap;
+        }
+    </style>
+}
+
+@if (!isAuthenticated) // Check if user is not authenticated at all
+{
+    <div class="container-fluid mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 bg-primary text-white">
+                        <h6 class="m-0 font-weight-bold text-center">
+                            <i class="fas fa-sign-in-alt mr-2"></i>Authentication Required
+                        </h6>
+                    </div>
+                    <div class="card-body text-center">
+                        <p class="lead">Please log in to view tasks.</p>
+                        <a href="@Url.Action("Login", "Account")" class="btn btn-primary mt-2">
+                            <i class="fas fa-sign-in-alt mr-1"></i> Login Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else // User is authenticated (either admin or regular employee)
+{
+    @section Scripts {
+    <script>
+        function submitFilterForm(event) {
+            const pageInput = document.getElementById('filterForm').querySelector('input[name="page"]');
+            if (pageInput && (event === undefined || (event && event.target && !event.target.classList.contains('page-link')))) {
+                pageInput.value = '1';
+            }
+            document.getElementById('filterForm').submit();
+        }
+
+        function changePageSize() {
+            document.getElementById('pageSizeHidden').value = document.getElementById('pageSizeSelect').value;
+            const pageInput = document.getElementById('filterForm').querySelector('input[name="page"]');
+            if (pageInput) pageInput.value = '1';
+            submitFilterForm();
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            document.getElementById('taskSearchInput').value = '@search';
+            document.getElementById('priorityFilterSelect').value = '@priorityFilter';
+            document.getElementById('statusFilterSelect').value = '@statusFilter'; // This is the string value from URL
+            document.getElementById('pageSizeSelect').value = '@pageSize';
+        });
+    </script>
+    }
+
+    <div class="container-fluid">
+        <!-- Page Heading -->
+        <div class="d-sm-flex align-items-center justify-content-between mb-4">
+            <h1 class="h3 mb-0 text-gray-800">📋 Manage Tasks</h1>
+            <div class="page-heading-buttons">
+                @if (isAdmin)
+                {
+                    <a href="@Url.Action("AddTask", "Tasks")" class="btn btn-sm btn-success shadow-sm">
+                        <i class="fas fa-plus fa-sm text-white-50"></i> Add Task
+                    </a>
+                }
+                <a href="@Url.Action("Index", "Home")" class="btn btn-sm btn-secondary shadow-sm">
+                    <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back
+                </a>
+            </div>
+        </div>
+
+        <!-- Message Alert -->
+        @if (TempData["Message"] != null)
+        {
+            <div class="alert @(TempData["MessageType"] as string ?? "alert-success") alert-dismissible fade show" role="alert">
+                @Html.Raw(TempData["Message"])
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
+        }
+
+        <!-- Filter Form -->
+        <form id="filterForm" asp-action="Index" asp-controller="Tasks" method="get" class="mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary">
+                    <h6 class="m-0 font-weight-bold text-white">
+                        <i class="fas fa-filter mr-2"></i>Filter Options
+                    </h6>
+                </div>
+                <div class="card-body pb-2">
+                    <input type="hidden" name="page" value="@pageIndex" />
+                    <input type="hidden" id="pageSizeHidden" name="pageSize" value="@pageSize" />
+                    <div class="row filter-form-row align-items-end">
+                        <div class="col-md-4 col-lg-3 mb-3">
+                            <label class="small font-weight-bold text-primary" for="taskSearchInput">Search Description</label>
+                            <input type="text" id="taskSearchInput" name="search" class="form-control"
+                                   placeholder="Description, Client..." value="@search" />
+                        </div>
+                        <div class="col-md-4 col-lg-3 mb-3">
+                            <label class="small font-weight-bold text-primary" for="priorityFilterSelect">Priority</label>
+                            <select id="priorityFilterSelect" name="priority" class="form-control" onchange="submitFilterForm(event)">
+                                <option value="">All Priorities</option>
+                                @foreach (var priorityValueInstance in Enum.GetValues(typeof(Priority)))
+                                {
+                                    var priorityValue = (Priority)priorityValueInstance;
+                                    <option value="@priorityValue.ToString()" selected="@(priorityFilter == priorityValue.ToString())">@System.Text.RegularExpressions.Regex.Replace(priorityValue.ToString(), "_", " ")</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4 col-lg-3 mb-3">
+                            <label class="small font-weight-bold text-primary" for="statusFilterSelect">Status</label>
+                            <select id="statusFilterSelect" name="status" class="form-control" onchange="submitFilterForm(event)">
+                                <option value="">All Statuses</option>
+                                @foreach (var statusValueInstance in Enum.GetValues(typeof(NedSwiss.Core.Enums.TaskStatus)))
+                                {
+                                    var statusEnum = (NedSwiss.Core.Enums.TaskStatus)statusValueInstance;
+                                    var valStr = statusEnum.ToString().Replace("_", ""); // Value for query: e.g., "InProgress", "مكتملة"
+                                    var textStr = System.Text.RegularExpressions.Regex.Replace(statusEnum.ToString(), "_", " "); // Text for display
+                                    <option value="@valStr" selected="@(statusFilter == valStr)">@textStr</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-12 col-lg-3 mb-3">
+                            <button class="btn btn-primary w-100 w-lg-auto" type="submit" title="Search"><i class="fas fa-search"></i> <span class="d-lg-none">Apply Filters</span></button>
+                        </div>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-4 col-lg-3">
+                            <label class="small font-weight-bold text-primary" for="pageSizeSelect">Items Per Page</label>
+                            <select id="pageSizeSelect" class="form-control" onchange="changePageSize()">
+                                <option value="5" selected="@(pageSize == 5)">5</option>
+                                <option value="10" selected="@(pageSize == 10)">10</option>
+                                <option value="20" selected="@(pageSize == 20)">20</option>
+                                <option value="50" selected="@(pageSize == 50)">50</option>
+                                <option value="100" selected="@(pageSize == 100)">100</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Status Legend -->
+        <div class="status-legend">
+            <p class="font-weight-bold text-primary mb-0">Task Status Legend:</p>
+            <div class="legend-item">
+                <span class="legend-color-box badge-task-CompletedOnTime"></span>Completed (On Time)
+            </div>
+            <div class="legend-item">
+                <span class="legend-color-box badge-task-CompletedLate"></span>Completed (Late)
+            </div>
+            <div class="legend-item">
+                <span class="legend-color-box badge-task-InProgress"></span>In Progress
+            </div>
+           
+          
+            <div class="legend-item">
+                <span class="legend-color-box badge-task-Cancelled"></span>Cancelled
+            </div>
+        </div>
+
+        <!-- Tasks Table -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between bg-primary">
+                <h6 class="m-0 font-weight-bold text-white mr-auto"><i class="fas fa-tasks mr-2"></i>Task List</h6>
+                <div class="text-white">
+                    <span class="badge badge-light">Total: @totalCount</span>
+                </div>
+            </div>
+            <div class="card-body p-2 p-md-3">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover" id="tasksTable" width="100%" cellspacing="0">
+                        <thead class="bg-gray-200 text-gray-800">
+                            <tr>
+                                <th class="text-nowrap">ID</th>
+                                <th>Description</th>
+                                <th class="text-nowrap">Priority</th>
+                                <th class="text-nowrap">Deadline</th>
+                                <th>Assigned To</th>
+                                <th class="text-nowrap">Status</th>
+                                <th class="text-nowrap text-right">Price</th>
+                                <th>Comments</th>
+                                <th class="text-nowrap">File</th>
+                                <th class="text-nowrap">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.Any())
+                            {
+                                <tr>
+                                    <td colspan="10" class="text-center py-4 text-muted">
+                                        @if (!isAuthenticated)
+                                        {
+                                            if (!string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(priorityFilter) || !string.IsNullOrEmpty(statusFilter))
+                                            {
+                                                <i class="fas fa-search mr-1"></i> @:No tasks found matching your current filters.
+                                            }
+                                            else
+                                            {
+                                                <i class="fas fa-info-circle mr-1"></i> @:No tasks assigned or available.
+                                                if (isAdmin)
+                                                {
+                                                    @:You can <a href="@Url.Action("AddTask", "Tasks")" class="alert-link">add a new task</a>.
+                                                }
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <i class="fas fa-info-circle mr-1"></i> @:No tasks found.
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                foreach (var task in Model)
+                                {
+                                    string statusBadgeClass = "badge-task-Pending"; // Default for unhandled or upcoming
+                                    string displayTaskStatusText = System.Text.RegularExpressions.Regex.Replace(task.TaskStatus.ToString(), "_", " ");
+
+                                    if (task.TaskStatus == NedSwiss.Core.Enums.TaskStatus.مكتملة || task.TaskStatus == NedSwiss.Core.Enums.TaskStatus.مكتملة)
+                                    {
+                                        if (task.DoneAt.HasValue && task.DoneAt.Value.Date <= task.Deadline.Date)
+                                        {
+                                            statusBadgeClass = "badge-task-CompletedOnTime";
+                                        }
+                                        else
+                                        {
+                                            statusBadgeClass = "badge-task-CompletedLate";
+                                        }
+                                    }
+                                    else if (task.TaskStatus == NedSwiss.Core.Enums.TaskStatus.قيد_التنفيذ || task.TaskStatus == NedSwiss.Core.Enums.TaskStatus.قيد_التنفيذ)
+                                    {
+                                        statusBadgeClass = "badge-task-InProgress";
+                                    }
+                                    else if (task.TaskStatus == NedSwiss.Core.Enums.TaskStatus.غير_مكتملة) // Assuming Cancelled exists
+                                    {
+                                        statusBadgeClass = "badge-task-Cancelled";
+                                    }
+                                    else // Uncompleted, Pending, غير_مكتملة, etc.
+                                    {
+                                        if (DateTime.Today > task.Deadline.Date && task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة && task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة) // Check if not already completed
+                                        {
+                                            statusBadgeClass = "badge-task-Overdue";
+                                        }
+                                        else
+                                        {
+                                            statusBadgeClass = "badge-task-Pending";
+                                        }
+                                    }
+
+                                    <tr class="task-row" data-task-id="@task.TaskId">
+                                        <td>@task.TaskId</td>
+                                        <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@task.TaskDescription">
+                                            @task.TaskDescription
+                                        </td>
+                                        <td>
+                                            <span class="badge badge-priority-@task.Priority.ToString().Replace("_","")">@System.Text.RegularExpressions.Regex.Replace(task.Priority.ToString(), "_", " ")</span>
+                                        </td>
+                                        <td>@task.Deadline.ToString("yyyy-MM-dd")</td>
+                                        <td>@task.Responsible</td>
+                                        <td>
+                                            <span class="badge @statusBadgeClass">
+                                                @displayTaskStatusText
+                                            </span>
+                                        </td>
+                                        <td class="text-right">@task.TaskPrice?.ToString("C")</td>
+                                        <td style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@task.Comments">
+                                            @task.Comments
+                                        </td>
+                                        <td class="text-center">
+                                            @if (!string.IsNullOrEmpty(task.FileUrl))
+                                            {
+                                                <a href="@task.FileUrl" class="btn btn-info btn-sm" target="_blank" title="View File">
+                                                    <i class="fas fa-file-alt"></i>
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                        </td>
+                                        <td class="action-buttons text-center">
+                                            @if (task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة && task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة)
+                                            {
+                                                <a href="@Url.Action("EditTask", "Tasks", new { taskId = task.TaskId })"
+                                                   class="btn btn-warning btn-sm" title="Edit">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted" title="Task is completed"><i class="fas fa-check-circle text-success"></i></span>
+                                            }
+
+                                            @if (isAdmin)
+                                            {
+                                                // Potential Delete Button
+
+                                                if (task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة && task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة)
+                                                {
+                                                    <form asp-action="DeleteTask" asp-controller="Tasks" asp-route-id="@task.TaskId" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete task ID @task.TaskId? This action cannot be undone.');">
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit" class="btn btn-danger btn-sm" title="Delete Task">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    </form>
+                                                }
+                                                
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="row mt-3 align-items-center">
+                    <div class="col-md-6 dataTables_info text-muted mb-2 mb-md-0">
+                        @if (totalCount > 0)
+                        {
+                            @($"Showing {((pageIndex - 1) * pageSize) + 1} to {Math.Min(pageIndex * pageSize, totalCount)} of {totalCount} entries")
+                        }
+                    </div>
+                    <div class="col-md-6 pagination-container">
+                        @if (totalPages > 1)
+                        {
+                            <nav aria-label="Page navigation">
+                                <ul class="pagination pagination-sm justify-content-center justify-content-md-end mb-0">
+                                    <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
+                                        <a class="page-link" href="@Url.Action("Index", new { page = 1, pageSize, search, priority = priorityFilter, status = statusFilter })" title="First"><i class="fas fa-angle-double-left"></i></a>
+                                    </li>
+                                    <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
+                                        <a class="page-link" href="@Url.Action("Index", new { page = Math.Max(1, pageIndex - 1), pageSize, search, priority = priorityFilter, status = statusFilter })" title="Previous"><i class="fas fa-angle-left"></i></a>
+                                    </li>
+                                    @{
+                                        int PstartPage = Math.Max(1, pageIndex - 2);
+                                        int PendPage = Math.Min(totalPages, pageIndex + 2);
+                                        if (pageIndex > 3 && totalPages > 5)
+                                        {
+                                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                                        }
+                                        for (int i = PstartPage; i <= PendPage; i++)
+                                        {
+                                            if (i > 0 && i <= totalPages)
+                                            {
+                                                <li class="page-item @(i == pageIndex ? "active" : "")"><a class="page-link" href="@Url.Action("Index", new { page = i, pageSize, search, priority = priorityFilter, status = statusFilter })">@i</a></li>
+                                            }
+                                        }
+                                        if (pageIndex < totalPages - 2 && totalPages > 5)
+                                        {
+                                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                                        }
+                                    }
+                                    <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
+                                        <a class="page-link" href="@Url.Action("Index", new { page = Math.Min(totalPages, pageIndex + 1), pageSize, search, priority = priorityFilter, status = statusFilter })" title="Next"><i class="fas fa-angle-right"></i></a>
+                                    </li>
+                                    <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
+                                        <a class="page-link" href="@Url.Action("Index", new { page = totalPages, pageSize, search, priority = priorityFilter, status = statusFilter })" title="Last"><i class="fas fa-angle-double-right"></i></a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        }
+                    </div>
+                </div>
+                
+                @* No other "no tasks" messages needed as table body handles it *@
+            </div>
+        </div>
+    </div>
+}

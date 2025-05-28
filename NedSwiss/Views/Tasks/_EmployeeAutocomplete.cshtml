@@ -1,0 +1,11 @@
+﻿@model IEnumerable<NedSwiss.Core.Models.ViewModels.Task.EmployeeDropdownItem>
+<ul class="list-group">
+    @foreach (var emp in Model)
+    {
+        <li class="list-group-item autocomplete-item"
+            data-empid="@emp.EmployeeId"
+            data-empname="@emp.EmployeeName">
+            @emp.EmployeeName
+        </li>
+    }
+</ul>

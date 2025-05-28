@@ -1,0 +1,283 @@
+﻿@model NedSwiss.Core.Models.ViewModels.Finance.ExpenseCreateViewModel
+@using NedSwiss.Core.Enums
+@{
+    ViewData["Title"] = "Add New Expense";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <style>
+        /* Styles for autocomplete suggestions dropdown (if using for SupplierName) */
+        .autocomplete-suggestions {
+            border: 1px solid #ddd;
+            max-height: 200px;
+            overflow-y: auto;
+            position: absolute;
+            background-color: white;
+            z-index: 9999;
+            width: calc(100% - 38px); /* Adjust if icon width changes */
+            left: 38px; /* Adjust if icon width changes */
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+        }
+
+            .autocomplete-suggestions .list-group-item {
+                cursor: pointer;
+                padding: .5rem .75rem;
+            }
+
+                .autocomplete-suggestions .list-group-item:hover {
+                    background-color: #f0f0f0;
+                }
+    </style>
+@* Font Awesome is already included in _Layout.cshtml *@
+}
+
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-money-bill-wave mr-2"></i>Add New Expense</h1>
+        <div>
+            <a href="@Url.Action("Expenses", "Finance")" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
+                <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to Expenses
+            </a>
+        </div>
+    </div>
+
+    <!-- Message Alert -->
+    @if (TempData["Message"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @Html.Raw(TempData["Message"])
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+    }
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <strong>Please correct the following errors:</strong>
+            <ul class="mb-0">
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <li>@error.ErrorMessage</li>
+                }
+            </ul>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                <span aria-hidden="true">×</span>
+            </button>
+        </div>
+    }
+
+    <!-- Form Card -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-danger">
+            @* Danger color for expenses *@
+            <h6 class="m-0 font-weight-bold text-white">
+                <i class="fas fa-plus-circle mr-2"></i>Expense Details
+            </h6>
+        </div>
+        <div class="card-body">
+            <form asp-action="AddExpense" method="post" class="needs-validation" novalidate autocomplete="off">
+                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                <div class="row">
+                    <!-- Supplier Name (Autocomplete or Text) -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="SupplierName" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-truck-loading"></i></span>
+                            </div>
+                            <input asp-for="SupplierName" id="supplierNameInput" class="form-control" placeholder="Search or enter supplier name" required />
+                        </div>
+                        <div id="supplierNameSuggestions" class="autocomplete-suggestions"></div>
+                        <span asp-validation-for="SupplierName" class="text-danger small"></span>
+                        <div class="invalid-feedback">Supplier name is required.</div>
+                    </div>
+
+                    <!-- Date -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Date" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-calendar-alt"></i></span>
+                            </div>
+                            <input asp-for="Date" class="form-control" type="date" value="@Model.Date.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <span asp-validation-for="Date" class="text-danger small"></span>
+                        <div class="invalid-feedback">Date is required.</div>
+                    </div>
+
+                    <!-- Product/Service -->
+                    <div class="col-md-12 mb-3">
+                        <label asp-for="ProductService" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-tools"></i></span>
+                            </div>
+                            <input asp-for="ProductService" class="form-control" placeholder="Enter product or service description" required />
+                        </div>
+                        <span asp-validation-for="ProductService" class="text-danger small"></span>
+                        <div class="invalid-feedback">Product/Service description is required.</div>
+                    </div>
+
+                    <!-- Amount -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="Amount" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-dollar-sign"></i></span>
+                            </div>
+                            <input asp-for="Amount" class="form-control" type="number" step="0.01" placeholder="Enter amount" required />
+                        </div>
+                        <span asp-validation-for="Amount" class="text-danger small"></span>
+                        <div class="invalid-feedback">A valid amount is required.</div>
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="PaymentMethod" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-credit-card"></i></span>
+                            </div>
+                            <select asp-for="PaymentMethod" asp-items="Html.GetEnumSelectList<PaymentMethod>()" class="form-control" required>
+                                <option value="">-- Select Payment Method --</option>
+                            </select>
+                        </div>
+                        <span asp-validation-for="PaymentMethod" class="text-danger small"></span>
+                        <div class="invalid-feedback">Please select a payment method.</div>
+                    </div>
+
+                    <!-- Status -->
+                    <div class="col-md-6 mb-3">
+                        <!-- Adjusted to col-md-6 -->
+                        <label asp-for="Status" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-clipboard-check"></i></span>
+                            </div>
+                            <select asp-for="Status" asp-items="Html.GetEnumSelectList<FinanceStatus>()" class="form-control" required>
+                                <option value="">-- Select Status --</option>
+                            </select>
+                        </div>
+                        <span asp-validation-for="Status" class="text-danger small"></span>
+                        <div class="invalid-feedback">Please select a status.</div>
+                    </div>
+
+                    <!-- Notes -->
+                    <div class="col-md-6 mb-3">
+                        <!-- Adjusted to col-md-6 to sit next to Status -->
+                        <label asp-for="Notes" class="small font-weight-bold text-primary"></label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-comment-dots"></i></span>
+                            </div>
+                            <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Enter any notes (optional)"></textarea>
+                        </div>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="text-right mt-4">
+                    <button type="submit" class="btn btn-danger btn-icon-split">
+                        @* Danger color for add expense *@
+                        <span class="icon text-white-50"><i class="fas fa-save"></i></span>
+                        <span class="text">Save Expense</span>
+                    </button>
+                    <a href="@Url.Action("Expenses", "Finance")" class="btn btn-secondary ml-2">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        // Bootstrap client-side validation
+        (function () {
+            'use strict';
+            window.addEventListener('load', function () {
+                var forms = document.getElementsByClassName('needs-validation');
+                Array.prototype.filter.call(forms, function (form) {
+                    form.addEventListener('submit', function (event) {
+                        if (form.checkValidity() === false) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                        form.classList.add('was-validated');
+                    }, false);
+                });
+            }, false);
+        })();
+
+        $(document).ready(function () {
+            var dateInput = $('#Date');
+            var modelDate = '@Model.Date.ToString("o")';
+            if (modelDate.startsWith('0001-01-01') || !dateInput.val()) {
+                 dateInput.val('@DateTime.Today.ToString("yyyy-MM-dd")');
+            } else {
+                var d = new Date(modelDate);
+                var month = '' + (d.getMonth() + 1);
+                var day = '' + d.getDate();
+                var year = d.getFullYear();
+                if (month.length < 2) month = '0' + month;
+                if (day.length < 2) day = '0' + day;
+                dateInput.val([year, month, day].join('-'));
+            }
+
+            const supplierNameInput = $('#supplierNameInput');
+            const supplierSuggestionsDiv = $('#supplierNameSuggestions');
+
+            supplierNameInput.on('input', function () {
+                const term = $(this).val();
+                if (term.length < 2) {
+                    supplierSuggestionsDiv.hide().empty();
+                    return;
+                }
+                $.ajax({
+                    url: '@Url.Action("SupplierNameSuggestions", "Finance")',
+                    type: 'GET',
+                    data: { term: term },
+                    success: function (data) {
+                        supplierSuggestionsDiv.empty().show();
+                        if (data && data.length > 0) {
+                            const ul = $('<ul class="list-group"></ul>');
+                            data.forEach(function(supplierNameString) {
+                                const li = $('<li class="list-group-item autocomplete-item"></li>')
+                                    .text(supplierNameString);
+                                ul.append(li);
+                            });
+                            supplierSuggestionsDiv.append(ul);
+                        } else {
+                             supplierSuggestionsDiv.append('<p class="text-muted p-2">No suggestions found.</p>');
+                        }
+                    },
+                    error: function() {
+                        supplierSuggestionsDiv.hide().empty();
+                    }
+                });
+            });
+
+            supplierSuggestionsDiv.on('click', '.autocomplete-item', function () {
+                const selectedSupplierName = $(this).text().trim();
+                supplierNameInput.val(selectedSupplierName);
+                supplierSuggestionsDiv.hide().empty();
+            });
+
+            $(document).on('click', function (e) {
+                if (!$(e.target).closest(supplierNameInput).length && !$(e.target).closest(supplierSuggestionsDiv).length) {
+                    supplierSuggestionsDiv.hide();
+                }
+            });
+
+            if ('@Model.SupplierName') {
+                supplierNameInput.val('@Html.Raw(Model.SupplierName)');
+            }
+        });
+    </script>
+}
