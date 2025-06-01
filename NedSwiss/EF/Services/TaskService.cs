@@ -18,86 +18,106 @@ namespace NedSwiss.EF.Services
         {
             _unitOfWork = unitOfWork;
         }
+        public async Task<NedSwiss.Core.Models.Task> GetTask(int Id)
+        {
+            return await _unitOfWork.Tasks.GetByIdAsync(Id);
+        }
 
         public async Task<TaskPagedResultDto> GetTasksPagedAsync(
-                 string search,
-                 string priorityFilter, // Renamed for clarity
-                 string statusFilter,   // Renamed for clarity
-                 bool isAdmin,
-                 string employeeName,   
-                 int pageIndex,
-                 int pageSize)
+          string search,
+          string priorityFilter,
+          string statusFilter,
+          bool isAdmin,          // Still needed for logic within Select
+          string employeeName,   // Still needed for logic within Select
+          int pageIndex,
+          int pageSize)
         {
-            var query = _unitOfWork.Tasks.GetQueryable(null);
+            var query = _unitOfWork.Tasks.GetQueryable(null); // Assuming soft delete
               
 
-            // Role-based filtering
-            if (!isAdmin)
-            {
-                query = query.Where(t => t.Responsible == employeeName || (t.AssignedEmployee != null && t.AssignedEmployee.Name == employeeName));
-            }
+            // REMOVED: Role-based pre-filtering of tasks. Everyone sees all tasks now.
+            // if (!isAdmin)
+            // {
+            //    query = query.Where(t => t.Responsible == employeeName || (t.AssignedEmployee != null && t.AssignedEmployee.Name == employeeName));
+            // }
 
-            // Search filter
+            // Search filter (applies to all tasks seen)
             if (!string.IsNullOrWhiteSpace(search))
             {
-                query = query.Where(t => t.TaskDescription.Contains(search)||(t.Responsible!=null &&t.Responsible.Contains(search)) || (t.Client != null && t.Client.Name.Contains(search)));
+                query = query.Where(t =>
+                    t.TaskDescription.Contains(search) ||
+                    (t.Responsible != null && t.Responsible.Contains(search)) ||
+                    (t.Client != null && t.Client.Name.Contains(search)));
             }
 
-            // Priority filter (assuming Priority enum values like "High", "Medium", "Low" are stored as strings)
-            if (!string.IsNullOrWhiteSpace(priorityFilter) && Enum.TryParse<Priority>(priorityFilter, true, out _)) // Validate it's a valid enum name
+            // Priority filter
+            if (!string.IsNullOrWhiteSpace(priorityFilter) && Enum.TryParse<Priority>(priorityFilter, true, out _))
             {
+                // Assuming t.Priority is stored as a string that matches enum names
                 query = query.Where(t => t.Priority == priorityFilter);
             }
 
-            // Status filter (assuming TaskStatus enum values like "Completed", "InProgress", "Uncompleted" are stored as strings)
-            // The view sends "InProgress" for "In Progress", so we match that.
+            // Status filter
             if (!string.IsNullOrWhiteSpace(statusFilter))
             {
-                // Normalize the filter value if needed, or ensure the DB stores values like "InProgress"
-                string dbStatusFilter = statusFilter; // Assuming statusFilter from view already matches DB storage like "InProgress"
-                if (dbStatusFilter == "غيرمكتملة")
+                string dbStatusFilter = statusFilter;
+                // Handle potential differences between URL filter value and DB storage for Arabic enums
+                if (dbStatusFilter.Equals("غيرمكتملة", StringComparison.OrdinalIgnoreCase))
                     dbStatusFilter = Core.Enums.TaskStatus.غير_مكتملة.ToString();
-                else if (dbStatusFilter == "قيدالتنفيذ")
+                else if (dbStatusFilter.Equals("قيدالتنفيذ", StringComparison.OrdinalIgnoreCase))
                     dbStatusFilter = Core.Enums.TaskStatus.قيد_التنفيذ.ToString();
-              
-                  
-                    query = query.Where(t => t.TaskStatus == dbStatusFilter);
-                
+                else if (dbStatusFilter.Equals("مكتملة", StringComparison.OrdinalIgnoreCase))
+                    dbStatusFilter = Core.Enums.TaskStatus.مكتملة.ToString();
+                // Add more else if for other statuses if needed
+
+                query = query.Where(t => t.TaskStatus == dbStatusFilter);
             }
-            query .Include(t => t.Client)
-                .Include(t => t.AssignedEmployee); // If you want to pull employee details from relation
 
             var totalCount = await query.CountAsync();
 
-            var tasks = await query
-                .OrderByDescending(t => t.Deadline) // Or t.Id or other preferred default sort
+            var tasksData = await query
+                .Include(t => t.Client)
+                .Include(t => t.AssignedEmployee)
+                .OrderByDescending(t => t.Deadline)
                 .ThenByDescending(t => t.Id)
                 .Skip((pageIndex - 1) * pageSize)
                 .Take(pageSize)
-                .Select(t => new TaskDto
+                .ToListAsync(); // Fetch data first before complex conditional select
+
+            // Now, project to TaskDto with the conditional logic
+            var tasksDtoList = tasksData.Select(t =>
+            {
+                bool isTaskOwner = t.Responsible == employeeName || (t.AssignedEmployee != null && t.AssignedEmployee.Name == employeeName);
+                bool isTaskCompleted = t.TaskStatus == Core.Enums.TaskStatus.مكتملة.ToString();
+                return new TaskDto
                 {
                     Id = t.Id,
                     ClientId = t.ClientId,
                     ClientName = t.Client != null ? t.Client.Name : "N/A",
                     ClientContactInfo = t.Client != null ? t.Client.Contact : "N/A",
                     TaskDescription = t.TaskDescription,
-                    Priority = t.Priority, // Stored as string
+                    Priority = t.Priority,
                     Deadline = t.Deadline,
-                    Responsible = t.Responsible, // Employee Name directly assigned
+                    Responsible = t.Responsible,
                     AssignedEmployeeId = t.AssignedEmployeeId,
-                    TaskStatus = t.TaskStatus, // Stored as string
-                    DeadlineStatus = t.DeadlineStatus, // Stored as string
-                    TaskPrice = t.TaskPrice,
+                    TaskStatus = t.TaskStatus,
+                    DeadlineStatus = t.DeadlineStatus,
+                    // Conditional TaskPrice: Admin sees all, Employee sees only their tasks' price
+                    TaskPrice = isAdmin || isTaskOwner ? t.TaskPrice : (decimal?)null,
                     Comments = t.Comments,
-                    FileUrl = t.FileUrl,
-                    DoneAt = t.DoneAt
-                })
-                .OrderByDescending(t => t.Id) // Ensure consistent ordering
-                .ToListAsync();
+                    // Conditional FileUrl: Admin sees all, Employee sees only their tasks' file
+                    FileUrl = isAdmin || isTaskOwner ? t.FileUrl : null,
+                    DoneAt = t.DoneAt,
+                    // CanEdit Logic: Admin can always edit (unless completed), Employee can edit their own non-completed tasks
+                    CanEdit = isAdmin ? !isTaskCompleted : (isTaskOwner && !isTaskCompleted),
+                    RequiermentFileUrl = t.RequiermentFileUrl // Include RequiermentFileUrl if needed
+                };
+            }).ToList();
+
 
             return new TaskPagedResultDto
             {
-                Tasks = tasks,
+                Tasks = tasksDtoList, // Use the projected list
                 TotalCount = totalCount,
                 PageIndex = pageIndex,
                 PageSize = pageSize
@@ -139,7 +159,7 @@ namespace NedSwiss.EF.Services
                 TaskStatus = model.TaskStatus.ToString(),
                 DeadlineStatus = DeadlineStatus.في_الوقت_المحدد.ToString(),
                 TaskPrice = model.TaskPrice,
-                FileUrl = fileUrl,
+                RequiermentFileUrl = fileUrl,
                 Comments = model.Comments,
                 AssignedEmployeeId=model.EmployeeId,
                 
@@ -175,11 +195,12 @@ namespace NedSwiss.EF.Services
                 DeadlineStatus = Enum.TryParse<DeadlineStatus>(task.DeadlineStatus, out var ds) ? ds : 0,
                 TaskPrice = task.TaskPrice,
                 Comments = task.Comments,
+                ResponsibleId=task.AssignedEmployeeId?.ToString(),
                 IsAdmin = isAdmin
             };
         }
 
-        public async Task<bool> EditTaskAsync(TaskEditViewModel model, bool isAdmin, string employeeName, string fileUrl)
+        public async Task<bool> EditTaskAsync(TaskEditViewModel model, bool isAdmin, string employeeName, string? fileUrl, string RequiermentUrl)
         {
             if (!int.TryParse(model.TaskId, out var id))
                 return false;
@@ -204,6 +225,8 @@ namespace NedSwiss.EF.Services
             task.TaskStatus = model.TaskStatus.ToString();
             if (!string.IsNullOrEmpty(fileUrl))
                 task.FileUrl = fileUrl;
+            if (!string.IsNullOrEmpty(RequiermentUrl))
+                task.RequiermentFileUrl = RequiermentUrl;
             task.Comments = model.Comments;
 
             // DeadlineStatus logic: if completed before deadline, في_الوقت_المحدد, else متأخر

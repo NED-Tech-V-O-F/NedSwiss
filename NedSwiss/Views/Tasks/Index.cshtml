@@ -22,236 +22,236 @@
 @model IEnumerable<NedSwiss.Core.Models.ViewModels.Task.TaskViewModel>
 
 @section Styles {
-    <style>
-        /* --- Styles for Responsive Page Heading Buttons (Copied from previous examples) --- */
-        .page-heading-buttons {
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            width: 100%; /* Full width when stacked */
-        }
+<style>
+    /* --- Styles for Responsive Page Heading Buttons (Copied from previous examples) --- */
+    .page-heading-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%; /* Full width when stacked */
+    }
 
-            .page-heading-buttons .btn {
-                width: 100%; /* Make buttons full width when stacked */
-                margin-bottom: 0.5rem;
-            }
+    .page-heading-buttons .btn {
+    width: 100%; /* Make buttons full width when stacked */
+    margin-bottom: 0.5rem;
+    }
 
-                .page-heading-buttons .btn:last-child {
-                    margin-bottom: 0;
-                }
+    .page-heading-buttons .btn:last-child {
+    margin-bottom: 0;
+    }
 
-        @@media (min-width: 576px) { /* sm breakpoint and up */
-            .page-heading-buttons {
-                flex-direction: row;
-                align-items: center;
-                width: auto; /* Revert to auto width for the container */
-            }
+    @@media (min-width: 576px) { /* sm breakpoint and up */
+    .page-heading-buttons {
+    flex-direction: row;
+    align-items: center;
+    width: auto; /* Revert to auto width for the container */
+    }
 
-                .page-heading-buttons .btn {
-                    width: auto; /* Revert to auto width for buttons */
-                    margin-bottom: 0;
-                    margin-left: 0.5rem;
-                }
+    .page-heading-buttons .btn {
+    width: auto; /* Revert to auto width for buttons */
+    margin-bottom: 0;
+    margin-left: 0.5rem;
+    }
 
-                    .page-heading-buttons .btn:first-child {
-                        margin-left: 0;
-                    }
-        }
-        /* --- End of Styles for Responsive Page Heading Buttons --- */
+    .page-heading-buttons .btn:first-child {
+    margin-left: 0;
+    }
+    }
+    /* --- End of Styles for Responsive Page Heading Buttons --- */
 
-        .task-row:hover {
-            background-color: #f8f9fa;
-        }
+    .task-row:hover {
+    background-color: #f8f9fa;
+    }
 
-        .action-buttons .btn {
-            padding: 0.25rem 0.5rem;
-            font-size: 0.875rem;
-            margin: 0 2px;
-        }
+    .action-buttons .btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    margin: 0 2px;
+    }
 
-        .pagination .page-item.active .page-link {
-            background-color: #4e73df;
-            border-color: #4e73df;
-        }
+    .pagination .page-item.active .page-link {
+    background-color: #4e73df;
+    border-color: #4e73df;
+    }
 
-        .pagination .page-link {
-            color: #4e73df;
-        }
+    .pagination .page-link {
+    color: #4e73df;
+    }
 
-        .badge-priority-High {
-            background-color: #e74a3b;
-            color: white;
-        }
+    .badge-priority-High {
+    background-color: #e74a3b;
+    color: white;
+    }
 
-        .badge-priority-Medium {
-            background-color: #f6c23e;
-            color: #5a5c69;
-        }
+    .badge-priority-Medium {
+    background-color: #f6c23e;
+    color: #5a5c69;
+    }
 
-        .badge-priority-Low {
-            background-color: #1cc88a;
-            color: white;
-        }
+    .badge-priority-Low {
+    background-color: #1cc88a;
+    color: white;
+    }
 
-        .badge-priority-مستعجل {
-            background-color: #e74a3b;
-            color: white;
-        }
+    .badge-priority-مستعجل {
+    background-color: #e74a3b;
+    color: white;
+    }
 
-        .badge-priority-متوسط {
-            background-color: #f6c23e;
-            color: #5a5c69;
-        }
+    .badge-priority-متوسط {
+    background-color: #f6c23e;
+    color: #5a5c69;
+    }
 
-        .badge-priority-غير_مستعجل {
-            background-color: #1cc88a;
-            color: white;
-        }
+    .badge-priority-غير_مستعجل {
+    background-color: #1cc88a;
+    color: white;
+    }
 
-        .badge-task-CompletedOnTime {
-            background-color: #1cc88a;
-            color: white;
-        }
+    .badge-task-CompletedOnTime {
+    background-color: #1cc88a;
+    color: white;
+    }
 
-        .badge-task-CompletedLate {
-            background-color: #17a2b8;
-            color: white;
-        }
+    .badge-task-CompletedLate {
+    background-color: #17a2b8;
+    color: white;
+    }
 
-        .badge-task-InProgress {
-            background-color: #f6c23e;
-            color: #5a5c69;
-        }
+    .badge-task-InProgress {
+    background-color: #f6c23e;
+    color: #5a5c69;
+    }
 
-        .badge-task-Overdue {
-            background-color: #e74a3b;
-            color: white;
-        }
+    .badge-task-Overdue {
+    background-color: #e74a3b;
+    color: white;
+    }
 
-        .badge-task-Pending {
-            background-color: #858796;
-            color: white;
-        }
+    .badge-task-Pending {
+    background-color: #858796;
+    color: white;
+    }
 
-        .badge-task-Cancelled {
-            background-color: #5a5c69;
-            color: white;
-        }
+    .badge-task-Cancelled {
+    background-color: #5a5c69;
+    color: white;
+    }
 
-        .badge-task-مكتملة {
-            background-color: #1cc88a;
-            color: white;
-        }
+    .badge-task-مكتملة {
+    background-color: #1cc88a;
+    color: white;
+    }
 
-        .badge-task-قيد_التنفيذ {
-            background-color: #f6c23e;
-            color: #5a5c69;
-        }
+    .badge-task-قيد_التنفيذ {
+    background-color: #f6c23e;
+    color: #5a5c69;
+    }
 
-        .badge-task-غير_مكتملة {
-            background-color: #858796;
-            color: white;
-        }
+    .badge-task-غير_مكتملة {
+    background-color: #858796;
+    color: white;
+    }
 
-        .status-legend {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px 20px;
-            margin-bottom: 1rem;
-            padding: 0.75rem;
-            background-color: #f8f9fc;
-            border-radius: .35rem;
-            border: 1px solid #e3e6f0;
-        }
+    .status-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    background-color: #f8f9fc;
+    border-radius: .35rem;
+    border: 1px solid #e3e6f0;
+    }
 
-        .legend-item {
-            display: flex;
-            align-items: center;
-            font-size: 0.85rem;
-        }
+    .legend-item {
+    display: flex;
+    align-items: center;
+    font-size: 0.85rem;
+    }
 
-        .legend-color-box {
-            width: 15px;
-            height: 15px;
-            margin-right: 8px;
-            border: 1px solid #c8c9ce;
-            display: inline-block;
-            border-radius: .2rem;
-        }
+    .legend-color-box {
+    width: 15px;
+    height: 15px;
+    margin-right: 8px;
+    border: 1px solid #c8c9ce;
+    display: inline-block;
+    border-radius: .2rem;
+    }
 
-        .filter-form-row .form-control, .filter-form-row .btn {
-            font-size: 0.875rem;
-        }
+    .filter-form-row .form-control, .filter-form-row .btn {
+    font-size: 0.875rem;
+    }
 
-        .filter-form-row label {
-            font-size: 0.8rem;
-        }
+    .filter-form-row label {
+    font-size: 0.8rem;
+    }
 
-        @@media (max-width: 991px) {
-            .filter-form-row > .col-md-3 {
-                flex: 0 0 50%;
-                max-width: 50%;
-            }
+    @@media (max-width: 991px) {
+    .filter-form-row > .col-md-3 {
+    flex: 0 0 50%;
+    max-width: 50%;
+    }
 
-            .filter-form-row > .col-lg-3.mb-3:last-child { /* Target button column on this breakpoint */
-                flex: 0 0 100%;
-                max-width: 100%;
-            }
-        }
+    .filter-form-row > .col-lg-3.mb-3:last-child { /* Target button column on this breakpoint */
+    flex: 0 0 100%;
+    max-width: 100%;
+    }
+    }
 
-        @@media (max-width: 767px) {
-            .page-heading-outer-container { /* Optional: For fixed mobile nav */
-                /* margin-top: 60px; */
-            }
+    @@media (max-width: 767px) {
+    .page-heading-outer-container { /* Optional: For fixed mobile nav */
+    /* margin-top: 60px; */
+    }
 
-            .table-responsive {
-                border: 0;
-            }
+    .table-responsive {
+    border: 0;
+    }
 
-                .table-responsive table {
-                    display: block;
-                    overflow-x: auto;
-                }
+    .table-responsive table {
+    display: block;
+    overflow-x: auto;
+    }
 
-            .action-buttons {
-                white-space: nowrap;
-            }
+    .action-buttons {
+    white-space: nowrap;
+    }
 
-            .filter-form-row > div {
-                flex: 0 0 100%;
-                max-width: 100%;
-                margin-bottom: 0.75rem !important;
-            }
+    .filter-form-row > div {
+    flex: 0 0 100%;
+    max-width: 100%;
+    margin-bottom: 0.75rem !important;
+    }
 
-            .status-legend {
-                justify-content: center;
-                gap: 8px 15px;
-            }
+    .status-legend {
+    justify-content: center;
+    gap: 8px 15px;
+    }
 
-            .legend-item {
-                font-size: 0.8rem;
-            }
+    .legend-item {
+    font-size: 0.8rem;
+    }
 
-            .pagination-sm .page-link {
-                padding: 0.25rem 0.5rem;
-                font-size: 0.75rem;
-            }
+    .pagination-sm .page-link {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+    }
 
-            .dataTables_info {
-                text-align: center;
-                margin-bottom: 0.5rem;
-            }
+    .dataTables_info {
+    text-align: center;
+    margin-bottom: 0.5rem;
+    }
 
-            .pagination-container .justify-content-md-end {
-                justify-content: center !important;
-            }
-            /* Styles for page-heading-buttons on very small screens are already handled by the main .page-heading-buttons CSS */
-        }
+    .pagination-container .justify-content-md-end {
+    justify-content: center !important;
+    }
+    /* Styles for page-heading-buttons on very small screens are already handled by the main .page-heading-buttons CSS */
+    }
 
-        .table th.text-nowrap, .table td.text-nowrap {
-            white-space: nowrap;
-        }
-    </style>
+    .table th.text-nowrap, .table td.text-nowrap {
+    white-space: nowrap;
+    }
+</style>
 }
 
 @if (!isAuthenticated)
@@ -281,25 +281,25 @@ else
     @section Scripts {
     <script>
         function submitFilterForm(event) {
-            const pageInput = document.getElementById('filterForm').querySelector('input[name="page"]');
-            if (pageInput && (event === undefined || (event && event.target && !event.target.classList.contains('page-link')))) {
-                pageInput.value = '1';
-            }
-            document.getElementById('filterForm').submit();
+        const pageInput = document.getElementById('filterForm').querySelector('input[name="page"]');
+        if (pageInput && (event === undefined || (event && event.target && !event.target.classList.contains('page-link')))) {
+        pageInput.value = '1';
+        }
+        document.getElementById('filterForm').submit();
         }
 
         function changePageSize() {
-            document.getElementById('pageSizeHidden').value = document.getElementById('pageSizeSelect').value;
-            const pageInput = document.getElementById('filterForm').querySelector('input[name="page"]');
-            if (pageInput) pageInput.value = '1';
-            submitFilterForm();
+        document.getElementById('pageSizeHidden').value = document.getElementById('pageSizeSelect').value;
+        const pageInput = document.getElementById('filterForm').querySelector('input[name="page"]');
+        if (pageInput) pageInput.value = '1';
+        submitFilterForm();
         }
 
         document.addEventListener('DOMContentLoaded', function () {
-            document.getElementById('taskSearchInput').value = '@search';
-            document.getElementById('priorityFilterSelect').value = '@priorityFilter';
-            document.getElementById('statusFilterSelect').value = '@statusFilter';
-            document.getElementById('pageSizeSelect').value = '@pageSize';
+        document.getElementById('taskSearchInput').value = '@search';
+        document.getElementById('priorityFilterSelect').value = '@priorityFilter';
+        document.getElementById('statusFilterSelect').value = '@statusFilter';
+        document.getElementById('pageSizeSelect').value = '@pageSize';
         });
     </script>
     }
@@ -349,7 +349,7 @@ else
                         <div class="col-md-4 col-lg-3 mb-3">
                             <label class="small font-weight-bold text-primary" for="taskSearchInput">Search Description</label>
                             <input type="text" id="taskSearchInput" name="search" class="form-control"
-                                   placeholder="Description, Client, Employee..." value="@search" />
+                            placeholder="Description, Client, Employee..." value="@search" />
                         </div>
                         <div class="col-md-4 col-lg-3 mb-3">
                             <label class="small font-weight-bold text-primary" for="priorityFilterSelect">Priority</label>
@@ -439,7 +439,8 @@ else
                                 <th class="text-nowrap">Status</th>
                                 <th class="text-nowrap text-right">Price</th>
                                 <th>Comments</th>
-                                <th class="text-nowrap">File</th>
+                                <th class="text-nowrap">RequiermentFile</th>
+                                <th class="text-nowrap">TaskFile</th>
                                 <th class="text-nowrap">Actions</th>
                             </tr>
                         </thead>
@@ -509,7 +510,7 @@ else
                                     }
 
                                     <tr class="task-row" data-task-id="@task.TaskId">
-                                        <td>@task.TaskId</td>
+                                        <td>TSK-@task.TaskId</td>
                                         <td>@task.ClientName</td>
                                         <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@task.TaskDescription">
                                             @task.TaskDescription
@@ -524,9 +525,24 @@ else
                                                 @displayTaskStatusText
                                             </span>
                                         </td>
-                                        <td class="text-right">@task.TaskPrice?.ToString("C")</td>
+                                        <td class="text-right">
+                                                @task.TaskPrice?.ToString("C")
+                                            
+                                          
                                         <td style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@task.Comments">
                                             @task.Comments
+                                        </td>
+                                        <td class="text-center">
+                                            @if (!string.IsNullOrEmpty(task.RequiermentFileUrl))
+                                            {
+                                                <a href="@task.RequiermentFileUrl" class="btn btn-info btn-sm" target="_blank" title="View File">
+                                                    <i class="fas fa-file-alt"></i>
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
                                         </td>
                                         <td class="text-center">
                                             @if (!string.IsNullOrEmpty(task.FileUrl))
@@ -541,29 +557,24 @@ else
                                             }
                                         </td>
                                         <td class="action-buttons text-center">
-                                            @if (task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة && task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة)
-                                            {
-                                                <a href="@Url.Action("EditTask", "Tasks", new { id = task.TaskId })"
+                                           @if(task.CanEdit==true||isAdmin){
+                                                <a href="@Url.Action("EditTask", "Tasks", new { taskId = task.TaskId })"
                                                    class="btn btn-warning btn-sm" title="Edit">
                                                     <i class="fas fa-edit"></i>
                                                 </a>
-                                            }
-                                            else
-                                            {
-                                                <span class="text-muted" title="Task is completed"><i class="fas fa-check-circle text-success"></i></span>
-                                            }
+                                           }
+                                          
 
                                             @if (isAdmin)
                                             {
-                                                if (task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة && task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة)
-                                                {
+                                               
                                                     <form asp-action="DeleteTask" asp-controller="Tasks" asp-route-id="@task.TaskId" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete task ID @task.TaskId? This action cannot be undone.');">
                                                         @Html.AntiForgeryToken()
                                                         <button type="submit" class="btn btn-danger btn-sm" title="Delete Task">
                                                             <i class="fas fa-trash"></i>
                                                         </button>
                                                     </form>
-                                                }
+                                                
                                             }
                                         </td>
                                     </tr>

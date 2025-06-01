@@ -130,6 +130,7 @@ namespace NedSwiss.Controllers
                 Contact = client.Contact,
                 Notes = client.Notes,
                 Category = client.Category,
+                Address = client.Address,
                 ContactType = client.ContactType
             };
             return View(vm);
@@ -153,6 +154,7 @@ namespace NedSwiss.Controllers
                 Contact = model.Contact,
                 Notes = model.Notes,
                 Category = model.Category,
+                Address = model.Address,
                 ContactType = model.ContactType
             };
             await _clientService.EditClientAsync(dto);
@@ -178,6 +180,7 @@ namespace NedSwiss.Controllers
                 Notes = client.Notes,
                 Category = client.Category,
                 LastContact = client.LastContact,
+                Address = client.Address,
                 ContactType = client.ContactType
             };
             return View(vm);

@@ -105,11 +105,12 @@ namespace NedSwiss.EF.Services
                 Token = new JwtSecurityTokenHandler().WriteToken(jwtToken),
                 ExpiresOn = jwtToken.ValidTo,
                 Name = user.Name,
+                Id = employee.Id,
                 Roles = roles.ToList()
             };
         }
 
-        public async Task<AuthDTO> RegisterEmployeeAsync(string name, string position, string department, string email, string password, string phone)
+        public async Task<AuthDTO> RegisterEmployeeAsync(string name, string position, string department, string email, string password, string phone,string Address,string motes)
         {
             if (await _userManager.FindByEmailAsync(email) != null)
                 return new AuthDTO { Message = "Email is already registered!" };
@@ -137,6 +138,9 @@ namespace NedSwiss.EF.Services
                 Department = department,
                 ApplicationUserId = user.Id,
                 CreatedAt= DateTime.UtcNow,
+                Notes = motes,
+                Address = Address,
+                
 
             };
 

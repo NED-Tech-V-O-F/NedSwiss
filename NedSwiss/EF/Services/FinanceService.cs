@@ -57,7 +57,7 @@ namespace NedSwiss.EF.Services
             var revenueItems = revenues.Select(r => new RevenueItem
             {
                 Date = r.Date,
-                ClientName = r.ClientName,
+                ClientName = r.Client.Name,
                 Amount = r.Amount
             }).ToList();
 
@@ -87,12 +87,13 @@ namespace NedSwiss.EF.Services
                   DateTime? fromDate,
                   DateTime? toDate)
         {
-            var query = _unitOfWork.Revenues.GetQueryable(null);
+            var query = _unitOfWork.Revenues.GetQueryable(null); // EAGER LOAD CLIENT
+            ;
 
             if (!string.IsNullOrWhiteSpace(search))
                 query = query.Where(r => 
                                          r.ProductService.Contains(search) ||
-                                         r.ClientName.Contains(search)); // If ClientName is a direct string property
+                                         r.Client!=null&&r.Client.Name.Contains(search)); // If ClientName is a direct string property
 
             if (!string.IsNullOrWhiteSpace(paymentMethodFilter) && Enum.TryParse<PaymentMethod>(paymentMethodFilter, out var pmEnum))
                 query = query.Where(r => r.PaymentMethod == pmEnum);
@@ -107,9 +108,11 @@ namespace NedSwiss.EF.Services
                 query = query.Where(r => r.Date < toDate.Value.Date.AddDays(1)); // Up to the end of toDate
 
             var overallTotalAmount = await query.SumAsync(r => (decimal?)r.Amount) ?? 0;
+
             var totalCount = await query.CountAsync();
 
             var revenuesData = await query
+                .Include(r => r.Client) // Eager load Client to avoid N+1 issues
                 .OrderByDescending(r => r.Date)
                 .ThenByDescending(r => r.Id)
                 .Skip((page - 1) * pageSize)
@@ -117,7 +120,8 @@ namespace NedSwiss.EF.Services
                 .Select(r => new RevenueViewModel // Mapping to ViewModel directly, or use a simple DTO first
                 {
                     Id = r.Id,
-                    ClientName = r.ClientName,
+                    ClientId = r.ClientId, // Pass ClientId if needed in ViewModel
+                    ClientName = r.Client != null ? r.Client.Name : "N/A",
                     Date = r.Date,
                     ProductService = r.ProductService,
                     Amount = r.Amount,
@@ -144,7 +148,9 @@ namespace NedSwiss.EF.Services
         {
             var revenue = new Revenue
             {
-                ClientName = model.ClientName,
+                ClientId = model.ClientId, // Use the ID
+
+                //ClientName = model.ClientName,
                 Date = model.Date,
                 ProductService = model.ProductService,
                 Amount = model.Amount,
@@ -158,17 +164,18 @@ namespace NedSwiss.EF.Services
 
         public async Task<RevenueEditViewModel> GetRevenueEditViewModelAsync(int id)
         {
-            var revenue = await _unitOfWork.Revenues.GetQueryable(r => r.Id == id).FirstOrDefaultAsync();
+            var revenue = await _unitOfWork.Revenues.GetQueryable(r => r.Id == id).Include(r=>r.Client).FirstOrDefaultAsync();
             if (revenue == null) return null;
             return new RevenueEditViewModel
             {
                 Id = revenue.Id,
-                ClientName = revenue.ClientName,
-                Date = revenue.Date,
+                ClientId = revenue.ClientId ?? 0, // Ensure ClientId is present
+                ClientName = revenue.Client?.Name ?? "N/A (Client not found)", // Display Client's N                Date = revenue.Date,
                 ProductService = revenue.ProductService,
                 Amount = revenue.Amount,
                 PaymentMethod = revenue.PaymentMethod,
                 Status = revenue.Status,
+                Date = revenue.Date,
                 Notes = revenue.Notes
             };
         }
@@ -177,7 +184,6 @@ namespace NedSwiss.EF.Services
         {
             var revenue = await _unitOfWork.Revenues.GetQueryable(r => r.Id == model.Id).FirstOrDefaultAsync();
             if (revenue == null) return false;
-            revenue.ClientName = model.ClientName;
             revenue.Date = model.Date;
             revenue.ProductService = model.ProductService;
             revenue.Amount = model.Amount;

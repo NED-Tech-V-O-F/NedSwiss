@@ -17,7 +17,11 @@ namespace NedSwiss.Core.Models.ViewModels.Task
         public decimal? TaskPrice { get; set; }
         public string Comments { get; set; }
         public string FileUrl { get; set; }
+        public string RequiermentFileUrl { get; set; }
         public bool IsDone { get; set; } // Derived from TaskStatus
         public DateTime? DoneAt { get; set; } // When the task was marked as done
+
+        public bool CanEdit { get; set; } // New property
+
     }
 }

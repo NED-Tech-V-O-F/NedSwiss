@@ -103,11 +103,12 @@ namespace NedSwiss.EF.Services
                 case ExportDataType.Revenues:
                     var revenues = await _unitOfWork.Revenues.GetQueryable(
                         r => r.Date.Date >= startDate.Date && r.Date.Date <= endDate.Date)
+                        .Include(r=>r.Client)
                         .OrderBy(r => r.Date)
                         .Select(r => new RevenueArchiveDto
                         {
                             FormattedId = "REV-" + r.Id.ToString("D4"),
-                            ClientName = r.ClientName, // Assuming ClientName is string. If ClientId, include Client then r.Client.Name
+                            ClientName = r.Client.Name, // Assuming ClientName is string. If ClientId, include Client then r.Client.Name
                             Date = r.Date.ToString("yyyy-MM-dd"),
                             ProductService = r.ProductService,
                             Amount = r.Amount,

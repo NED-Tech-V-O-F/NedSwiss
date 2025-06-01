@@ -89,7 +89,9 @@ namespace NedSwiss.EF.Services
                 Notes = client.Notes,
                 Category = client.Category,
                 LastContact = client.LastContact,
-                ContactType = client.ContactType
+                ContactType = client.ContactType,
+                Address = client.Address
+
             };
         }
 
@@ -105,7 +107,9 @@ namespace NedSwiss.EF.Services
                 Notes = dto.Notes,
                 Category = dto.Category,
                 LastContact = "",
-                ContactType = dto.ContactType
+                ContactType = dto.ContactType,
+                Address = dto.Address,
+                CreatedAt = DateTime.UtcNow
             };
             await _unitOfWork.Clients.AddAsync(client);
             await _unitOfWork.CompleteAsync();
@@ -123,6 +127,7 @@ namespace NedSwiss.EF.Services
             client.Notes = dto.Notes;
             client.Category = dto.Category;
             client.ContactType = dto.ContactType;
+            client.Address = dto.Address;
             _unitOfWork.Clients.Update(client);
             await _unitOfWork.CompleteAsync();
         }

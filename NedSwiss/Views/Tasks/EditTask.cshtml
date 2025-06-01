@@ -1,19 +1,26 @@
 ﻿@model NedSwiss.Core.Models.ViewModels.Task.TaskEditViewModel
 @using NedSwiss.Core.Enums
+@inject IHttpContextAccessor HttpContextAccessor
+
 @{
     ViewData["Title"] = "Edit Task";
     Layout = "_Layout";
+    // Session details (optional here, but good for consistency if needed later)
+    var session = HttpContextAccessor.HttpContext.Session;
+    var employeeRoles = session.GetString("employee_roles") ?? "";
+    var employeeid = session.GetString("employee_id") ?? "";
+    var isAdmin = employeeRoles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
 }
 
 @section Styles {
-    <style>
-        .form-control[readonly],
-        select[disabled].form-control {
-            background-color: #eaecf4;
-            opacity: 0.8;
-            cursor: not-allowed;
-        }
-    </style>
+<style>
+    .form-control[readonly],
+    select[disabled].form-control {
+    background-color: #eaecf4;
+    opacity: 0.8;
+    cursor: not-allowed;
+    }
+</style>
 }
 
 <div class="container-fluid">
@@ -39,10 +46,12 @@
     {
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
             <strong>Please correct the following errors:</strong>
-            <ul class="mb-0">@foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            <ul class="mb-0">
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
                 {
                     <li>@error.ErrorMessage</li>
-                }</ul>
+                }
+            </ul>
             <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">×</span></button>
         </div>
     }
@@ -57,6 +66,7 @@
                 <input type="hidden" asp-for="TaskId" />
                 <input type="hidden" asp-for="ClientId" />
                 <input type="hidden" asp-for="IsAdmin" />
+                <input type="hidden" asp-for="ResponsibleId" />
                 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
                 <div class="row">
@@ -182,20 +192,39 @@
                         </div>
                         <span asp-validation-for="TaskPrice" class="text-danger small"></span>
                     </div>
+                    @if (isAdmin)
+                    {
+                        <!-- Task File Upload -->
+                        <div class="col-md-12 mb-3">
+                            @* Changed to full width for better layout with just one file input *@
+                        <label asp-for="RequiermentFile" class="small font-weight-bold text-primary">Upload Requierment File</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-paperclip"></i></span></div>
+                            <div class="custom-file">
+                                <input asp-for="RequiermentFile" type="file" class="custom-file-input" id="customFile">
+                                <label class="custom-file-label" for="customFile">Choose new file to replace existing Requierment ...</label>
+                            </div>
+                        </div>
+                        <span asp-validation-for="RequiermentFile" class="text-danger small"></span>
+                    </div>
+}
 
-                    <!-- Task File Upload -->
-                    <div class="col-md-12 mb-3">
-                        @* Changed to full width for better layout with just one file input *@
-                        <label asp-for="TaskFile" class="small font-weight-bold text-primary">Upload New File (Optional)</label>
+                    @if (Model.ResponsibleId == employeeid)
+                    {
+                        <!-- Task File Upload -->
+                        <div class="col-md-12 mb-3">
+                            @* Changed to full width for better layout with just one file input *@
+                        <label asp-for="TaskFile" class="small font-weight-bold text-primary">Upload Task File</label>
                         <div class="input-group">
                             <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-paperclip"></i></span></div>
                             <div class="custom-file">
                                 <input asp-for="TaskFile" type="file" class="custom-file-input" id="customFile">
-                                <label class="custom-file-label" for="customFile">Choose new file to replace existing (if any)...</label>
+                                <label class="custom-file-label" for="customFile">Upload Task File...</label>
                             </div>
                         </div>
                         <span asp-validation-for="TaskFile" class="text-danger small"></span>
                     </div>
+                    }   
 
                     <!-- Comments -->
                     <div class="col-md-12 mb-3">

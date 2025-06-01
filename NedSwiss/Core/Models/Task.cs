@@ -15,6 +15,7 @@
         public decimal TaskPrice { get; set; }
         public string? Comments { get; set; }
         public string? FileUrl { get; set; }
+        public string? RequiermentFileUrl { get; set; }
         // employee whose assign the task
         public int? AssignedEmployeeId { get; set; } // Foreign key to Employee
         public Employee AssignedEmployee { get; set; } // Navigation property to Employee

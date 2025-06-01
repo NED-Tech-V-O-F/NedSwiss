@@ -24,7 +24,7 @@ namespace NedSwiss.Core.Models.ViewModels.Task
         public Enums.TaskStatus TaskStatus { get; set; }
         // DeadlineStatus is not shown in Add
         public decimal TaskPrice { get; set; }
-        public IFormFile? TaskFile { get; set; }
+        public IFormFile? RequiermentFile { get; set; }
         public string? Comments { get; set; }
         // For autocomplete
         public List<ClientDropdownItem>? Clients { get; set; }

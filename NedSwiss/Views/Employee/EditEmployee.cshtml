@@ -190,6 +190,16 @@ else{
                            
                         </div>
                     </div>
+                        <div class="col-12 mb-3">
+                            <label asp-for="Address" class="small font-weight-bold text-primary"></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="fas fa-home"></i></span>
+                                </div>
+                                <textarea asp-for="Address" class="form-control" rows="1"></textarea>
+                            </div>
+                            <span asp-validation-for="Address" class="text-danger small"></span>
+                        </div>
 
                     <div class="col-12 mb-3">
                         <label asp-for="Notes" class="small font-weight-bold text-primary"></label>

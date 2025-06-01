@@ -7,6 +7,7 @@ namespace NedSwiss.Core.Models.ViewModels.Task
     {
         public string TaskId { get; set; }
         public string ClientId { get; set; }
+        public string ResponsibleId { get; set; }
         public string ClientName { get; set; }
         public string ContactInfo { get; set; }
         public string TaskDescription { get; set; }
@@ -17,6 +18,8 @@ namespace NedSwiss.Core.Models.ViewModels.Task
         public DeadlineStatus DeadlineStatus { get; set; }
         public decimal TaskPrice { get; set; }
         public IFormFile? TaskFile { get; set; }
+        public IFormFile? RequiermentFile { get; set; }
+
         public string? Comments { get; set; }
         public bool IsAdmin { get; set; }
     }

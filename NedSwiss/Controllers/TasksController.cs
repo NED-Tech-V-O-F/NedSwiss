@@ -74,7 +74,9 @@ namespace NedSwiss.Controllers
                 Comments = dto.Comments,
                 FileUrl = dto.FileUrl,
                 IsDone = ( dto.TaskStatus == Core.Enums.TaskStatus.مكتملة.ToString()), // Match your "Completed" string
-                DoneAt = dto.DoneAt
+                DoneAt = dto.DoneAt,
+                CanEdit=dto.CanEdit,
+                RequiermentFileUrl = dto.RequiermentFileUrl
             }).ToList();
 
             ViewBag.TotalCount = pagedResult.TotalCount;
@@ -117,9 +119,9 @@ namespace NedSwiss.Controllers
                 return View(model);
 
             string fileUrl = null;
-            if (model.TaskFile != null)
+            if (model.RequiermentFile != null)
             {
-                fileUrl = await _fileService.SaveFileAsync(model.TaskFile);
+                fileUrl = await _fileService.SaveFileAsync(model.RequiermentFile, "uploads/requierments");
             }
 
             await _taskService.AddTaskAsync(model, fileUrl);
@@ -156,12 +158,31 @@ namespace NedSwiss.Controllers
                 return View(model);
 
             string fileUrl = null;
+            string RequiermentUrl = null;
+            // Check if the file is provided and save it
             if (model.TaskFile != null)
             {
-                fileUrl = await _fileService.SaveFileAsync(model.TaskFile);
+                var t=await _taskService.GetTask(int.Parse(model.TaskId));
+                if(t.FileUrl != null)
+                {
+                    // Delete the old file if it exists
+                    _fileService.DeleteFile(t.FileUrl);
+                }
+                fileUrl = await _fileService.SaveFileAsync(model.TaskFile, "uploads/tasks");
             }
 
-            var result = await _taskService.EditTaskAsync(model, isAdmin, employeeName, fileUrl);
+            if (model.RequiermentFile != null)
+            {
+                var t = await _taskService.GetTask(int.Parse(model.TaskId));
+                if (t.RequiermentFileUrl != null)
+                {
+                    // Delete the old file if it exists
+                    _fileService.DeleteFile(t.RequiermentFileUrl);
+                }
+                RequiermentUrl = await _fileService.SaveFileAsync(model.RequiermentFile, "uploads/requierments");
+            }
+
+            var result = await _taskService.EditTaskAsync(model, isAdmin, employeeName, fileUrl,RequiermentUrl);
 
             if (!result)
             {

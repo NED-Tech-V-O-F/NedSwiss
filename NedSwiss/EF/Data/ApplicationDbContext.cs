@@ -99,8 +99,7 @@ namespace NedSwiss.EF.Data
                 entity.HasIndex(r => r.Date).HasDatabaseName("IX_Revenue_Date");
                 entity.HasIndex(r => new { r.PaymentMethod, r.Date }).HasDatabaseName("IX_Revenue_PaymentMethod_Date");
                 entity.HasIndex(r => new { r.Status, r.Date }).HasDatabaseName("IX_Revenue_Status_Date");
-                entity.HasIndex(r => r.ClientName).HasDatabaseName("IX_Revenue_ClientName");
-                // entity.HasIndex(r => r.ClientId).HasDatabaseName("IX_Revenue_ClientId"); // If you add ClientId FK
+                 entity.HasIndex(r => r.ClientId).HasDatabaseName("IX_Revenue_ClientId"); // If you add ClientId FK
             });
 
             // Expense Indexes

@@ -167,7 +167,18 @@ else
                             <span asp-validation-for="Password" class="text-danger small d-block"></span>
                             <div class="invalid-feedback">Please provide a password.</div>
                         </div>
-
+                        <div class="col-12 mb-3">
+                            <label asp-for="Address" class="small font-weight-bold text-primary"></label>
+                            <div class="input-group">
+                                @* Optional: Add input group for consistency *@
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="fas fa-home"></i></span>
+                                </div>
+                                <textarea asp-for="Address" class="form-control" rows="1"></textarea>
+                            </div>
+                            <span asp-validation-for="Address" class="text-danger small d-block"></span> @* Validation for Notes if any *@
+                        </div>
+                       
                         <div class="col-12 mb-3">
                             <label asp-for="Notes" class="small font-weight-bold text-primary"></label>
                             <div class="input-group">

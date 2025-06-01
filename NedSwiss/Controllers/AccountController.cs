@@ -39,6 +39,7 @@ namespace NedSwiss.Controllers
 
                     // Set session variables
                     HttpContext.Session.SetString("employee_name", authResult.Name); // or use user name if available
+                    HttpContext.Session.SetString("employee_id", authResult.Id.ToString()); // or use user name if available
                     var roles = authResult.Roles ?? new List<string>();
                     HttpContext.Session.SetString("employee_roles", string.Join(",", roles));
 

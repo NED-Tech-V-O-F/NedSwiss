@@ -11,7 +11,7 @@ namespace NedSwiss.Core.Interfaces
     {
         Task<EmployeePagedResultDto> GetAllEmployeesAsync(int pageIndex, int pageSize, string search, string status);
         Task<EmployeeDTO> GetEmployee(int employeeId);
-        Task<bool> EditEmployeeAsync(EmployeeEditDto dto);
+        Task<ServiceResultDto> EditEmployeeAsync(EmployeeEditDto dto);
         Task<EmployeeEarningsDto> GetEmployeeEarningsAsync(string employeeId, DateTime startDate, DateTime endDate);
 
         Task<IEnumerable<EmployeeDropdownItem>> SearchEmployeesByNameAsync(string term);

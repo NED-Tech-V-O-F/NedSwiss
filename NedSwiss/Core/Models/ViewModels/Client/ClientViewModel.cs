@@ -11,6 +11,8 @@ namespace NedSwiss.Core.Models.ViewModels.Client
         public string Services { get; set; }
         public string Contact { get; set; }
         public string Notes { get; set; }
+        public string? Address { get; set; }
+
         public Category Category { get; set; }
         public string LastContact { get; set; }
         public ContactType ContactType { get; set; }

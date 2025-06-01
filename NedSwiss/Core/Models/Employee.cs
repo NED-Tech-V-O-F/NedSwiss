@@ -6,6 +6,7 @@
         public string Name { get; set; }
         public string Position { get; set; }
         public string Department { get; set; }
+        public string? Address { get; set; }
         public bool IsActive { get; set; } = true; // Default to true
         public string? Notes { get; set; }
         public DateTime CreatedAt { get; set; }

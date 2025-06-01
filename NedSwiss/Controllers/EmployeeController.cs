@@ -109,7 +109,7 @@ namespace NedSwiss.Controllers
 
             // Use the password from the view model
             var result = await _authService.RegisterEmployeeAsync(
-                model.Name, model.Position, model.Department, model.Email, model.Password, model.Phone);
+                model.Name, model.Position, model.Department, model.Email, model.Password, model.Phone,model.Address,model.Notes);
 
             if (!result.IsAuthenticated)
             {
@@ -138,6 +138,7 @@ namespace NedSwiss.Controllers
                 Phone = employee.Phone,
                 Status = employee.Status,
                 Notes = employee.Notes,
+                Address = employee.Address,
                 Password = string.Empty // Password is not shown for security
             };
             return View(vm);
@@ -145,10 +146,14 @@ namespace NedSwiss.Controllers
 
         // POST: /Employee/EditEmployee
         [HttpPost]
+        [ValidateAntiForgeryToken] // Don't forget this
         public async Task<IActionResult> EditEmployee(EmployeeEditViewModel model)
         {
             if (!ModelState.IsValid)
+            {
+                // Repopulate any necessary ViewData for dropdowns if you have them on the edit page
                 return View(model);
+            }
 
             var dto = new EmployeeEditDto
             {
@@ -160,17 +165,31 @@ namespace NedSwiss.Controllers
                 Phone = model.Phone,
                 Status = model.Status,
                 Notes = model.Notes,
-                Password = model.Password // Only set if admin wants to change password
+                Address =  model.Address,
+                Password = model.Password
             };
 
             var result = await _employeeService.EditEmployeeAsync(dto);
 
-            if (!result)
+            if (!result.Succeeded)
             {
-                ModelState.AddModelError(string.Empty, "Failed to update employee.");
+                if (result.Errors.Any())
+                {
+                    foreach (var error in result.Errors)
+                    {
+                        ModelState.AddModelError(string.Empty, error); // Add each error as a model-level error
+                    }
+                }
+                else
+                {
+                    ModelState.AddModelError(string.Empty, "An unknown error occurred while updating the employee.");
+                }
+                // Repopulate any necessary ViewData for dropdowns
                 return View(model);
             }
 
+            TempData["Message"] = "Employee updated successfully!"; // For success message after redirect
+            TempData["MessageType"] = "alert-success";
             return RedirectToAction("Employees");
         }
 
@@ -193,6 +212,7 @@ namespace NedSwiss.Controllers
                 Status = employee.Status,
                 CompletedTasks = employee.CompletedTasks.ToString(),
                 LastUpdate = employee.LastUpdate,
+                Address = employee.Address,
                 Notes = employee.Notes
             };
 

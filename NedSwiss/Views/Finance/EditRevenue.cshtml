@@ -124,7 +124,7 @@ else{
                             <div class="input-group-prepend">
                                 <span class="input-group-text"><i class="fas fa-user-tie"></i></span>
                             </div>
-                            <input asp-for="ClientName" id="clientNameInput" class="form-control" placeholder="Search or enter client name" required />
+                                <input asp-for="ClientName" id="clientNameInput" class="form-control" readonly />
                         </div>
                         <div id="clientNameSuggestions" class="autocomplete-suggestions"></div>
                         <span asp-validation-for="ClientName" class="text-danger small"></span>

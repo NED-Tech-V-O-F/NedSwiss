@@ -9,16 +9,39 @@ namespace NedSwiss.Controllers
     public class FinanceController : Controller
     {
         private readonly IFinanceService _financeService;
+        private readonly IClientService _clientService;
 
-        public FinanceController(IFinanceService financeService)
+        public FinanceController(IFinanceService financeService, IClientService clientService)
         {
             _financeService = financeService;
+            _clientService = clientService;
         }
         // Helper to check admin role from session
         private bool IsAdmin()
         {
             var roles = HttpContext.Session.GetString("employee_roles") ?? "";
             return roles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
+        }
+        [HttpGet]
+        public async Task<IActionResult> ClientSuggestionsForFinance(string term)
+        {
+            if (string.IsNullOrWhiteSpace(term) || term.Length < 2)
+            {
+                return Json(new List<object>()); // Return empty list if term is too short
+            }
+
+            // Assuming _clientService.SearchClientsByNameAsync(term) now returns IEnumerable<ClientDto>
+            // where ClientDto has Id, Name, and Contact
+            var clients = await _clientService.SearchClientsByNameAsync(term); // Ensure this method is suitable
+
+            var suggestions = clients.Select(c => new
+            {
+                id = c.Id,         // Make sure ClientDto from SearchClientsByNameAsync includes Id
+                name = c.Name,
+                contact = c.Contact // And Contact
+            }).ToList();
+
+            return Json(suggestions);
         }
 
         [HttpPost]
@@ -131,7 +154,7 @@ namespace NedSwiss.Controllers
         [HttpGet]
         public IActionResult AddRevenue()
         {
-            return View(new RevenueCreateViewModel { Date=DateTime.Now});
+            return View(new RevenueCreateViewModel ());
         }
 
         [HttpPost]

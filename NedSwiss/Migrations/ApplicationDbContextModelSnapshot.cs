@@ -269,6 +269,9 @@ namespace NedSwiss.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Address")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("Business")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -328,6 +331,9 @@ namespace NedSwiss.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Address")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ApplicationUserId")
                         .IsRequired()
@@ -431,9 +437,8 @@ namespace NedSwiss.Migrations
                     b.Property<decimal>("Amount")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<string>("ClientName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                    b.Property<int?>("ClientId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
@@ -453,8 +458,8 @@ namespace NedSwiss.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ClientName")
-                        .HasDatabaseName("IX_Revenue_ClientName");
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("IX_Revenue_ClientId");
 
                     b.HasIndex("Date")
                         .HasDatabaseName("IX_Revenue_Date");
@@ -501,6 +506,9 @@ namespace NedSwiss.Migrations
                     b.Property<string>("Priority")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("RequiermentFileUrl")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Responsible")
                         .IsRequired()
@@ -610,6 +618,15 @@ namespace NedSwiss.Migrations
                         .IsRequired();
 
                     b.Navigation("ApplicationUser");
+                });
+
+            modelBuilder.Entity("NedSwiss.Core.Models.Revenue", b =>
+                {
+                    b.HasOne("NedSwiss.Core.Models.Client", "Client")
+                        .WithMany()
+                        .HasForeignKey("ClientId");
+
+                    b.Navigation("Client");
                 });
 
             modelBuilder.Entity("NedSwiss.Core.Models.Task", b =>

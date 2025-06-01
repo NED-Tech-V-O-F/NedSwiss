@@ -136,53 +136,104 @@ namespace NedSwiss.EF.Services
                 Status = employee.IsActive ? "Active" : "Inactive",
                 CompletedTasks = employee.Tasks.Count(t => t.TaskStatus == "مكتملة").ToString(),
                 LastUpdate = employee.CreatedAt.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                Notes = employee.Notes
+                Notes = employee.Notes,
+                Address = employee.Address
             };
 
         }
 
 
-        public async Task<bool> EditEmployeeAsync(EmployeeEditDto dto)
+        public async Task<ServiceResultDto> EditEmployeeAsync(EmployeeEditDto dto)
         {
             if (!int.TryParse(dto.EmployeeId, out var empId))
-                return false;
+            {
+                return ServiceResultDto.Failure("Invalid Employee ID format.");
+            }
 
-            var employees = await _unitOfWork.Employees.FindAllWithIncludes<Employee>(
-                e => e.Id == empId,
-                e => e.ApplicationUser
-            );
-            var employee = employees.FirstOrDefault();
+            // Fetching with Include to ensure ApplicationUser is loaded if it exists
+            var employee = await _unitOfWork.Employees.GetQueryable(e => e.Id == empId)
+                                                 .Include(e => e.ApplicationUser)
+                                                 .FirstOrDefaultAsync();
             if (employee == null)
-                return false;
+            {
+                return ServiceResultDto.Failure("Employee not found.");
+            }
 
             employee.Name = dto.Name;
             employee.Position = dto.Position;
             employee.Department = dto.Department;
             employee.Notes = dto.Notes;
+            employee.Address = dto.Address; // Assuming Address is a property of Employee
             employee.IsActive = dto.Status?.ToLower() == "active";
 
             if (employee.ApplicationUser != null)
             {
-                employee.ApplicationUser.Email = dto.Email;
-                employee.ApplicationUser.UserName = dto.Email;
+                // Check if email is being changed and if the new email is already taken by another user
+                if (!string.Equals(employee.ApplicationUser.Email, dto.Email, StringComparison.OrdinalIgnoreCase))
+                {
+                    var existingUserWithNewEmail = await _userManager.FindByEmailAsync(dto.Email);
+                    if (existingUserWithNewEmail != null && existingUserWithNewEmail.Id != employee.ApplicationUser.Id)
+                    {
+                        return ServiceResultDto.Failure($"The email '{dto.Email}' is already taken by another user.");
+                    }
+                    employee.ApplicationUser.Email = dto.Email;
+                    employee.ApplicationUser.UserName = dto.Email; // Typically UserName is also the Email
+                }
+
                 employee.ApplicationUser.PhoneNumber = dto.Phone;
-                employee.ApplicationUser.Name = dto.Name;
+                employee.ApplicationUser.Name = dto.Name; // Sync name with ApplicationUser
 
                 // If password is provided, update it
                 if (!string.IsNullOrWhiteSpace(dto.Password))
                 {
+                    // It's often better to validate password complexity requirements here
+                    // before attempting to reset, or let UserManager handle it.
                     var token = await _userManager.GeneratePasswordResetTokenAsync(employee.ApplicationUser);
-                    var result = await _userManager.ResetPasswordAsync(employee.ApplicationUser, token, dto.Password);
-                    if (!result.Succeeded)
-                        return false;
+                    var passwordResult = await _userManager.ResetPasswordAsync(employee.ApplicationUser, token, dto.Password);
+                    if (!passwordResult.Succeeded)
+                    {
+                        return ServiceResultDto.Failure(passwordResult.Errors.Select(e => e.Description));
+                    }
+                }
+                // Update the ApplicationUser
+                var userUpdateResult = await _userManager.UpdateAsync(employee.ApplicationUser);
+                if (!userUpdateResult.Succeeded)
+                {
+                    return ServiceResultDto.Failure(userUpdateResult.Errors.Select(e => e.Description));
                 }
             }
+            else
+            {
+                // Handle case where employee exists but ApplicationUser doesn't (should ideally not happen if created correctly)
+                // You might log this as an inconsistency.
+                // For now, we just update the employee record.
+                Console.WriteLine($"Warning: Employee ID {employee.Id} does not have an associated ApplicationUser record to update login details.");
+            }
 
-            _unitOfWork.Employees.Update(employee);
-            await _unitOfWork.CompleteAsync();
-            return true;
+            _unitOfWork.Employees.Update(employee); // This marks the employee entity as modified
+
+            try
+            {
+                await _unitOfWork.CompleteAsync(); // This saves changes for Employee and potentially ApplicationUser if they share DbContext
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                // Log ex
+                return ServiceResultDto.Failure("A concurrency error occurred while saving employee details. The record might have been modified by another user.");
+            }
+            catch (DbUpdateException ex)
+            {
+                // Log ex
+                return ServiceResultDto.Failure($"An error occurred while saving to the database: {ex.InnerException?.Message ?? ex.Message}");
+            }
+            catch (Exception ex) // Catch any other unexpected errors
+            {
+                // Log ex
+                return ServiceResultDto.Failure($"An unexpected error occurred: {ex.Message}");
+            }
+
+            return ServiceResultDto.Success();
         }
-
         public async Task<EmployeeEarningsDto> GetEmployeeEarningsAsync(string employeeId, DateTime startDate, DateTime endDate)
         {
             if (!int.TryParse(employeeId, out var empId))

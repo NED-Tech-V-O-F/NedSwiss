@@ -18,6 +18,9 @@ namespace NedSwiss.Core.DTOs
         public decimal? TaskPrice { get; set; }
         public string Comments { get; set; }
         public string FileUrl { get; set; }
+        public string RequiermentFileUrl { get; set; }
         public DateTime? DoneAt { get; set; }
+
+        public bool CanEdit { get; set; }
     }
 }

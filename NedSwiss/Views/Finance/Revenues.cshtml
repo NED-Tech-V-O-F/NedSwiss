@@ -378,8 +378,21 @@ else
                                 foreach (var revenue in Model)
                                 {
                                     <tr class="table-row-hover">
-                                        <td>@revenue.Id</td>
-                                        <td>@revenue.ClientName</td>
+                                        <td>REV-@revenue.Id</td>
+                                        <td>
+                                            @* --- MODIFICATION FOR CLICKABLE CLIENT NAME --- *@
+                                            @if (revenue.ClientId!=null && revenue.ClientId > 0)
+                                            {
+                                                <a href="@Url.Action("ViewClient", "Clients", new { clientId = revenue.ClientId })" title="View Client Details">
+                                                    @revenue.ClientName
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                @revenue.ClientName @* Display name as text if no valid ClientId *@
+                                            }
+                                            @* --- END OF MODIFICATION --- *@
+                                        </td>
                                         <td>@revenue.Date.ToString("yyyy-MM-dd")</td>
                                         <td>@revenue.ProductService</td>
                                         <td class="text-right">@revenue.Amount.ToString("C")</td>

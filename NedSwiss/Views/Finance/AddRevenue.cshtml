@@ -5,8 +5,6 @@
 @{
     ViewData["Title"] = "Add New Revenue";
     Layout = "_Layout";
-
-    // Session details (optional here, but good for consistency if needed later)
     var session = HttpContextAccessor.HttpContext.Session;
     var employeeRoles = session.GetString("employee_roles") ?? "";
     var isAdmin = employeeRoles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
@@ -21,8 +19,9 @@
             position: absolute;
             background-color: white;
             z-index: 9999;
-            width: calc(100% - 38px); /* Adjust if icon width changes */
-            left: 38px; /* Adjust if icon width changes */
+            /* Full width minus icon, adjust if your icon/padding differs */
+            width: calc(100% - 38px);
+            left: 38px;
             box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
         }
 
@@ -34,289 +33,296 @@
                 .autocomplete-suggestions .list-group-item:hover {
                     background-color: #f0f0f0;
                 }
+
+        .input-group .form-control-autocomplete { /* If you add this class to the text input */
+            position: relative;
+        }
     </style>
 }
 
 @if (!isAdmin)
-
 {
-
-    <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3 bg-primary">
-                    <h6 class="m-0 font-weight-bold text-white text-center">
-                        <i class="fas fa-sign-in-alt mr-2"></i>Please Login
-                    </h6>
-                </div>
-                <div class="card-body text-center">
-                    <p class="lead">You need to log in as admin</p>
-                    <a href="@Url.Action("Login", "Account")" class="btn btn-primary btn-lg">
-                        <i class="fas fa-sign-in-alt mr-1"></i> Login Now
-                    </a>
+    <div class="container-fluid mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 bg-danger text-white">
+                        <h6 class="m-0 font-weight-bold text-center">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>Access Denied
+                        </h6>
+                    </div>
+                    <div class="card-body text-center">
+                        <p class="lead">You do not have permission to access this page.</p>
+                        <a href="@Url.Action("Index", "Home")" class="btn btn-secondary mt-2">
+                            <i class="fas fa-home mr-1"></i> Go to Homepage
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
-
 }
-else{
-<div class="container-fluid">
-    <!-- Page Heading -->
-    <div class="d-sm-flex align-items-center justify-content-between mb-4">
-        <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-coins mr-2"></i>Add New Revenue</h1>
-        <div>
-            <a href="@Url.Action("Revenues", "Finance")" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
-                <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to Revenues
-            </a>
+else
+{
+    <div class="container-fluid">
+        <!-- Page Heading -->
+        <div class="d-sm-flex align-items-center justify-content-between mb-4">
+            <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-coins mr-2"></i>Add New Revenue</h1>
+            <div>
+                <a href="@Url.Action("Revenues", "Finance")" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
+                    <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to Revenues
+                </a>
+            </div>
+        </div>
+
+        @if (TempData["Message"] != null)
+        {
+            <div class="alert @(TempData["MessageType"] as string ?? "alert-success") alert-dismissible fade show" role="alert">
+                @Html.Raw(TempData["Message"])
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">×</span></button>
+            </div>
+        }
+        @if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <strong>Please correct the following errors:</strong>
+                <div asp-validation-summary="ModelOnly" class="mt-2"></div> @* For errors added with string.Empty key *@
+                @* To show ALL errors in summary: <div asp-validation-summary="All" class="mt-2"></div> *@
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">×</span></button>
+            </div>
+        }
+
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 bg-primary text-white">
+                <h6 class="m-0 font-weight-bold"><i class="fas fa-plus-circle mr-2"></i>Revenue Details</h6>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddRevenue" method="post" class="needs-validation" novalidate autocomplete="off">
+                    @Html.AntiForgeryToken()
+                    @* <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div> Already handled above *@
+
+                    <div class="row">
+                        <!-- Client Selection with Autocomplete -->
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ClientId" class="small font-weight-bold text-primary">Client</label>
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text"><i class="fas fa-user-tie"></i></span>
+                                </div>
+                                <input type="text" id="clientNameSearchInput" asp-for="ClientNameSearch" class="form-control" placeholder="Search Client Name..." autocomplete="off" required />
+                                <input type="hidden" id="ClientId" asp-for="ClientId" /> @* This binds to model.ClientId *@
+                            </div>
+                            <div id="clientSuggestions" class="autocomplete-suggestions"></div>
+                            <span asp-validation-for="ClientId" class="text-danger small d-block"></span>
+                            <div class="invalid-feedback">Please select a client from the suggestions.</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ClientContactInfo" class="small font-weight-bold text-primary"></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-phone-alt"></i></span></div>
+                                <input type="text" asp-for="ClientContactInfo" class="form-control" placeholder="Client Contact (auto-filled)" readonly />
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Date" class="small font-weight-bold text-primary"></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-calendar-alt"></i></span></div>
+                                <input asp-for="Date" class="form-control" type="date" required />
+                            </div>
+                            <span asp-validation-for="Date" class="text-danger small d-block"></span>
+                            <div class="invalid-feedback">Date is required.</div>
+                        </div>
+
+                        <div class="col-md-12 mb-3">
+                            <label asp-for="ProductService" class="small font-weight-bold text-primary"></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-box-open"></i></span></div>
+                                <input asp-for="ProductService" class="form-control" placeholder="Enter product or service" required />
+                            </div>
+                            <span asp-validation-for="ProductService" class="text-danger small d-block"></span>
+                            <div class="invalid-feedback">Product/Service description is required.</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Amount" class="small font-weight-bold text-primary"></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-dollar-sign"></i></span></div>
+                                <input asp-for="Amount" class="form-control" type="number" step="0.01" placeholder="Enter amount" required />
+                            </div>
+                            <span asp-validation-for="Amount" class="text-danger small d-block"></span>
+                            <div class="invalid-feedback">A valid amount is required.</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="PaymentMethod" class="small font-weight-bold text-primary"></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-credit-card"></i></span></div>
+                                <select asp-for="PaymentMethod" asp-items="Html.GetEnumSelectList<PaymentMethod>()" class="form-control" required>
+                                    <option value="">-- Select Payment Method --</option>
+                                </select>
+                            </div>
+                            <span asp-validation-for="PaymentMethod" class="text-danger small d-block"></span>
+                            <div class="invalid-feedback">Please select a payment method.</div>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Status" class="small font-weight-bold text-primary"></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-check-circle"></i></span></div>
+                                <select asp-for="Status" asp-items="Html.GetEnumSelectList<FinanceStatus>()" class="form-control" required>
+                                    <option value="">-- Select Status --</option>
+                                </select>
+                            </div>
+                            <span asp-validation-for="Status" class="text-danger small d-block"></span>
+                            <div class="invalid-feedback">Please select a status.</div>
+                        </div>
+
+                        <div class="col-md-12 mb-3">
+                            <label asp-for="Notes" class="small font-weight-bold text-primary"></label>
+                            <div class="input-group">
+                                <div class="input-group-prepend"><span class="input-group-text"><i class="fas fa-sticky-note"></i></span></div>
+                                <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Enter any notes (optional)"></textarea>
+                            </div>
+                            <span asp-validation-for="Notes" class="text-danger small d-block"></span>
+                        </div>
+                    </div>
+
+                    <div class="text-right mt-4">
+                        <button type="submit" class="btn btn-success btn-icon-split">
+                            <span class="icon text-white-50"><i class="fas fa-save"></i></span>
+                            <span class="text">Save Revenue</span>
+                        </button>
+                        <a href="@Url.Action("Revenues", "Finance")" class="btn btn-secondary ml-2">Cancel</a>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
-    <!-- Message Alert -->
-    @if (TempData["Message"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            @Html.Raw(TempData["Message"])
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">×</span>
-            </button>
-        </div>
-    }
-    @if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <strong>Please correct the following errors:</strong>
-            <ul class="mb-0">
-                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
-                {
-                    <li>@error.ErrorMessage</li>
-                }
-            </ul>
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">×</span>
-            </button>
-        </div>
-    }
-
-    <!-- Form Card -->
-    <div class="card shadow mb-4">
-        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary">
-            <h6 class="m-0 font-weight-bold text-white">
-                <i class="fas fa-plus-circle mr-2"></i>Revenue Details
-            </h6>
-        </div>
-        <div class="card-body">
-            <form asp-action="AddRevenue" method="post" class="needs-validation" novalidate autocomplete="off">
-                <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-                <div class="row">
-                    <!-- Client Name (Autocomplete) -->
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="ClientName" class="small font-weight-bold text-primary"></label>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text"><i class="fas fa-user-tie"></i></span>
-                            </div>
-                            <input asp-for="ClientName" id="clientNameInput" class="form-control" placeholder="Search or enter client name" required />
-                        </div>
-                        <div id="clientNameSuggestions" class="autocomplete-suggestions"></div>
-                        <span asp-validation-for="ClientName" class="text-danger small"></span>
-                        <div class="invalid-feedback">Client name is required.</div>
-                    </div>
-
-                    <!-- Date -->
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="Date" class="small font-weight-bold text-primary"></label>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text"><i class="fas fa-calendar-alt"></i></span>
-                            </div>
-                            <input asp-for="Date" class="form-control" type="date" value="@Model.Date.ToString("yyyy-MM-dd")" required />
-                        </div>
-                        <span asp-validation-for="Date" class="text-danger small"></span>
-                        <div class="invalid-feedback">Date is required.</div>
-                    </div>
-
-                    <!-- Product/Service -->
-                    <div class="col-md-12 mb-3">
-                        <label asp-for="ProductService" class="small font-weight-bold text-primary"></label>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text"><i class="fas fa-box-open"></i></span>
-                            </div>
-                            <input asp-for="ProductService" class="form-control" placeholder="Enter product or service description" required />
-                        </div>
-                        <span asp-validation-for="ProductService" class="text-danger small"></span>
-                        <div class="invalid-feedback">Product/Service description is required.</div>
-                    </div>
-
-                    <!-- Amount -->
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="Amount" class="small font-weight-bold text-primary"></label>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text"><i class="fas fa-dollar-sign"></i></span>
-                            </div>
-                            <input asp-for="Amount" class="form-control" type="number" step="0.01" placeholder="Enter amount" required />
-                        </div>
-                        <span asp-validation-for="Amount" class="text-danger small"></span>
-                        <div class="invalid-feedback">A valid amount is required.</div>
-                    </div>
-
-                    <!-- Payment Method -->
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="PaymentMethod" class="small font-weight-bold text-primary"></label>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text"><i class="fas fa-credit-card"></i></span>
-                            </div>
-                            <select asp-for="PaymentMethod" asp-items="Html.GetEnumSelectList<PaymentMethod>()" class="form-control" required>
-                                <option value="">-- Select Payment Method --</option>
-                            </select>
-                        </div>
-                        <span asp-validation-for="PaymentMethod" class="text-danger small"></span>
-                        <div class="invalid-feedback">Please select a payment method.</div>
-                    </div>
-
-                    <!-- Status -->
-                    <div class="col-md-6 mb-3">
-                        <label asp-for="Status" class="small font-weight-bold text-primary"></label>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text"><i class="fas fa-check-circle"></i></span>
-                            </div>
-                            <select asp-for="Status" asp-items="Html.GetEnumSelectList<FinanceStatus>()" class="form-control" required>
-                                <option value="">-- Select Status --</option>
-                            </select>
-                        </div>
-                        <span asp-validation-for="Status" class="text-danger small"></span>
-                        <div class="invalid-feedback">Please select a status.</div>
-                    </div>
-
-                    <!-- Notes -->
-                    <div class="col-md-12 mb-3">
-                        <!-- Changed to col-md-12 for full width, or col-md-6 if you prefer it next to Status -->
-                        <label asp-for="Notes" class="small font-weight-bold text-primary"></label>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text"><i class="fas fa-sticky-note"></i></span>
-                            </div>
-                            <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Enter any notes (optional)"></textarea>
-                        </div>
-                        <span asp-validation-for="Notes" class="text-danger small"></span>
-                    </div>
-                </div>
-
-                <div class="text-right mt-4">
-                    <button type="submit" class="btn btn-success btn-icon-split">
-                        <span class="icon text-white-50"><i class="fas fa-save"></i></span>
-                        <span class="text">Save Revenue</span>
-                    </button>
-                    <a href="@Url.Action("Revenues", "Finance")" class="btn btn-secondary ml-2">Cancel</a>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-@section Scripts {
+    @section Scripts {
     @{
-        await Html.RenderPartialAsync("_ValidationScriptsPartial");
-    }
-    <script>
-        // Bootstrap client-side validation
-        (function () {
-            'use strict';
-            window.addEventListener('load', function () {
-                var forms = document.getElementsByClassName('needs-validation');
-                Array.prototype.filter.call(forms, function (form) {
-                    form.addEventListener('submit', function (event) {
-                        if (form.checkValidity() === false) {
-                            event.preventDefault();
-                            event.stopPropagation();
-                        }
-                        form.classList.add('was-validated');
-                    }, false);
-                });
-            }, false);
-        })();
+            await Html.RenderPartialAsync("_ValidationScriptsPartial");
+        }
+        <script>
+            (function () {
+                'use strict';
+                window.addEventListener('load', function () {
+                    var forms = document.getElementsByClassName('needs-validation');
+                    Array.prototype.filter.call(forms, function (form) {
+                        form.addEventListener('submit', function (event) {
+                            validateClientSelection(); // Call validation helper
+                            if (form.checkValidity() === false) {
+                                event.preventDefault();
+                                event.stopPropagation();
+                            }
+                            form.classList.add('was-validated');
+                        }, false);
+                    });
+                }, false);
+            })();
 
-        $(document).ready(function () {
-            // Default date to today if the model's Date is MinValue or not set
-            // It's best to set this in the ViewModel constructor: public RevenueCreateViewModel() { Date = DateTime.Today; }
-            var dateInput = $('#Date');
-            var modelDate = '@Model.Date.ToString("o")'; // ISO 8601 format "yyyy-MM-ddTHH:mm:ss.fffffffZ"
-            if (modelDate.startsWith('0001-01-01') || !dateInput.val()) {
-                 dateInput.val('@DateTime.Today.ToString("yyyy-MM-dd")');
-            } else {
-                // Ensure the value is correctly formatted for the date input if it came from model
-                var d = new Date(modelDate);
-                var month = '' + (d.getMonth() + 1);
-                var day = '' + d.getDate();
-                var year = d.getFullYear();
-                if (month.length < 2) month = '0' + month;
-                if (day.length < 2) day = '0' + day;
-                dateInput.val([year, month, day].join('-'));
+            function validateClientSelection() {
+                const clientNameInput = $('#clientNameSearchInput');
+                const clientIdInput = $('#ClientId');
+                if (clientNameInput.val().trim() !== "" && (clientIdInput.val().trim() === "" || clientIdInput.val().trim() === "0")) {
+                    clientNameInput[0].setCustomValidity('Please select a valid client from the suggestions.');
+                } else if (clientNameInput.val().trim() === "" && clientIdInput.val().trim() !== "" && clientIdInput.val().trim() !== "0"){
+                    // This case should ideally not happen if UI logic is correct, but good to clear
+                    clientNameInput[0].setCustomValidity('');
+                }
+                 else {
+                    clientNameInput[0].setCustomValidity('');
+                }
             }
 
 
-            // --- ClientName Autocomplete ---
-            const clientNameInput = $('#clientNameInput');
-            const clientSuggestionsDiv = $('#clientNameSuggestions');
-
-            clientNameInput.on('input', function () {
-                const term = $(this).val();
-
-                if (term.length < 2) { // Minimum characters to trigger search
-                    clientSuggestionsDiv.hide().empty();
-                    return;
+            $(document).ready(function () {
+                var dateInput = $('#Date');
+                var modelDate = '@Model.Date.ToString("o")';
+                if (modelDate.startsWith('0001-01-01') || !dateInput.val()) {
+                    dateInput.val('@DateTime.Today.ToString("yyyy-MM-dd")');
+                } else {
+                    var d = new Date(modelDate);
+                    var month = '' + (d.getMonth() + 1), day = '' + d.getDate(), year = d.getFullYear();
+                    if (month.length < 2) month = '0' + month; if (day.length < 2) day = '0' + day;
+                    dateInput.val([year, month, day].join('-'));
                 }
 
-                $.ajax({
-                    url: '@Url.Action("ClientNameSuggestions", "Finance")',
-                    type: 'GET',
-                    data: { term: term },
-                    success: function (data) { // Assuming data is an array of strings
-                        clientSuggestionsDiv.empty().show();
-                        if (data && data.length > 0) {
-                            const ul = $('<ul class="list-group"></ul>');
-                            data.forEach(function(clientNameString) {
-                                const li = $('<li class="list-group-item autocomplete-item"></li>')
-                                    .text(clientNameString); // The string itself is the client name
-                                ul.append(li);
-                            });
-                            clientSuggestionsDiv.append(ul);
-                        } else {
-                            clientSuggestionsDiv.append('<p class="text-muted p-2">No suggestions found.</p>');
-                        }
-                    },
-                    error: function() {
+                   const clientNameSearchInput = $('#clientNameSearchInput');
+                const clientIdHiddenInput = $('#ClientId');
+                const clientContactInfoInput = $('#ClientContactInfo'); // Ensure this ID matches your HTML
+                const clientSuggestionsDiv = $('#clientSuggestions');
+
+                clientNameSearchInput.on('input', function () {
+                    const term = $(this).val();
+                    clientIdHiddenInput.val('');
+                    if (clientContactInfoInput.length) clientContactInfoInput.val('');
+                    $(this)[0].setCustomValidity('');
+
+                    if (term.length < 2) {
                         clientSuggestionsDiv.hide().empty();
-                        // console.error("Error fetching client suggestions.");
+                        return;
+                    }
+                    $.ajax({
+                        // --- CORRECTED URL ---
+                        url: '@Url.Action("ClientSuggestionsForFinance", "Finance")',
+                        // --- END OF CORRECTION ---
+                        type: 'GET',
+                        data: { term: term },
+                        dataType: 'json',
+                        success: function (suggestions) {
+                            clientSuggestionsDiv.empty().show();
+                            if (suggestions && suggestions.length > 0) {
+                                const ul = $('<ul class="list-group"></ul>');
+                                suggestions.forEach(function(item) {
+                                    // This part correctly assumes item has .name, .id, .contact
+                                    const li = $('<li class="list-group-item autocomplete-item"></li>')
+                                        .text(item.name + (item.contact ? ` (${item.contact})` : ''))
+                                        .data('clientid', item.id)
+                                        .data('clientname', item.name)
+                                        .data('contact', item.contact || '');
+                                    ul.append(li);
+                                });
+                                clientSuggestionsDiv.append(ul);
+                            } else {
+                                clientSuggestionsDiv.append('<p class="text-muted p-2">No clients found.</p>');
+                            }
+                        },
+                        error: function (jqXHR, textStatus, errorThrown) { // Added error parameters
+                            clientSuggestionsDiv.hide().empty();
+                            console.error("Error fetching client suggestions:", textStatus, errorThrown);
+                            console.error("Response:", jqXHR.responseText); // Log the raw response
+                        }
+                    });
+                });
+
+                clientSuggestionsDiv.on('click', '.autocomplete-item', function () {
+                    const selectedClientName = $(this).data('clientname');
+                    const selectedClientId = $(this).data('clientid');
+                    const selectedContact = $(this).data('contact');
+
+                    clientNameSearchInput.val(selectedClientName);
+                    clientIdHiddenInput.val(selectedClientId);
+                    if (clientContactInfoInput.length) clientContactInfoInput.val(selectedContact);
+                    clientSuggestionsDiv.hide().empty();
+                    clientNameSearchInput[0].setCustomValidity('');
+                    $('#ClientId').trigger('change');
+                });
+
+                $(document).on('click', function (e) {
+                    if (!$(e.target).closest(clientNameSearchInput).length && !$(e.target).closest(clientSuggestionsDiv).length) {
+                        clientSuggestionsDiv.hide();
                     }
                 });
-            });
 
-            clientSuggestionsDiv.on('click', '.autocomplete-item', function () {
-                const selectedClientName = $(this).text().trim();
-                clientNameInput.val(selectedClientName);
-                clientSuggestionsDiv.hide().empty();
-                // If you had client-side validation that required a selection from suggestions, clear it here
-                // clientNameInput[0].setCustomValidity('');
+                 if ('@Model.ClientId' && '@Model.ClientId' != '0') {
+                    clientIdHiddenInput.val('@Model.ClientId');
+                    clientNameSearchInput.val('@Html.Raw(Model.ClientNameSearch)');
+                    if(clientContactInfoInput.length) clientContactInfoInput.val('@Html.Raw(Model.ClientContactInfo)');
+                 }
             });
-
-            // Hide suggestions when clicking outside
-            $(document).on('click', function (e) {
-                if (!$(e.target).closest(clientNameInput).length && !$(e.target).closest(clientSuggestionsDiv).length) {
-                    clientSuggestionsDiv.hide();
-                }
-            });
-
-            // Set initial client name if model has it (e.g., on validation fail postback)
-            if ('@Model.ClientName') {
-                clientNameInput.val('@Html.Raw(Model.ClientName)'); // Use Html.Raw to prevent issues with special chars
-            }
-        });
-    </script>
-}
+        </script>
+    }
 }

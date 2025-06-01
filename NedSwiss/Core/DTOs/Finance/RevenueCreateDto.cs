@@ -5,7 +5,7 @@ namespace NedSwiss.Core.DTOs.Finance
 {
     public class RevenueCreateDto
     {
-        public string ClientName { get; set; }
+        public int ClientId { get; set; } // Changed from ClientName string
         public DateTime Date { get; set; }
         public string ProductService { get; set; }
         public decimal Amount { get; set; }
