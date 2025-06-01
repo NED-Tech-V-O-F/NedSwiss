@@ -6,6 +6,8 @@ namespace NedSwiss.Core.Interfaces
 {
     public interface IClientService
     {
+        Task<bool> DeleteClientAsync(int clientId); // deletedByUserName for auditing (optional)
+
         Task<ClientPagedResultDto> GetClientsPagedAsync(int pageIndex, int pageSize, string search, string category);
         Task<ClientDto> GetClientByIdAsync(int id);
         Task AddClientAsync(ClientCreateDto dto);

@@ -9,7 +9,7 @@ namespace NedSwiss.Core.DTOs
         public string Email { get; set; }
         public string Phone { get; set; }
         public string Status { get; set; } // "Active" or "Suspended"
-        public string Notes { get; set; }
+        public string? Notes { get; set; }
         public string Password { get; set; } // Optional: only set if admin wants to change password
     }
 }

@@ -12,6 +12,6 @@ namespace NedSwiss.Core.DTOs
         public Enums.TaskStatus TaskStatus { get; set; }
         public decimal? TaskPrice { get; set; }
         public string FileUrl { get; set; }
-        public string Comments { get; set; }
+        public string? Comments { get; set; }
     }
 }

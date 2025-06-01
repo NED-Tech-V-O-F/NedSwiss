@@ -8,8 +8,7 @@
     var employeeRoles = session?.GetString("employee_roles") ?? "";
     var isAdmin = employeeRoles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
     var employeeName = session?.GetString("employee_name");
-    var isAuthenticated = !string.IsNullOrEmpty(employeeName);
-
+    var isAuthenticated = !string.IsNullOrEmpty(employeeName); // Using your existing isAuthenticated logic
 
     var pageIndex = ViewBag.PageIndex ?? 1;
     var pageSize = ViewBag.PageSize ?? 10;
@@ -18,12 +17,48 @@
 
     var search = ViewBag.Search as string ?? "";
     var priorityFilter = ViewBag.Priority as string ?? "";
-    var statusFilter = ViewBag.Status as string ?? ""; // String representation from filter
+    var statusFilter = ViewBag.Status as string ?? "";
 }
 @model IEnumerable<NedSwiss.Core.Models.ViewModels.Task.TaskViewModel>
 
 @section Styles {
     <style>
+        /* --- Styles for Responsive Page Heading Buttons (Copied from previous examples) --- */
+        .page-heading-buttons {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            width: 100%; /* Full width when stacked */
+        }
+
+            .page-heading-buttons .btn {
+                width: 100%; /* Make buttons full width when stacked */
+                margin-bottom: 0.5rem;
+            }
+
+                .page-heading-buttons .btn:last-child {
+                    margin-bottom: 0;
+                }
+
+        @@media (min-width: 576px) { /* sm breakpoint and up */
+            .page-heading-buttons {
+                flex-direction: row;
+                align-items: center;
+                width: auto; /* Revert to auto width for the container */
+            }
+
+                .page-heading-buttons .btn {
+                    width: auto; /* Revert to auto width for buttons */
+                    margin-bottom: 0;
+                    margin-left: 0.5rem;
+                }
+
+                    .page-heading-buttons .btn:first-child {
+                        margin-left: 0;
+                    }
+        }
+        /* --- End of Styles for Responsive Page Heading Buttons --- */
+
         .task-row:hover {
             background-color: #f8f9fa;
         }
@@ -42,7 +77,7 @@
         .pagination .page-link {
             color: #4e73df;
         }
-        /* Priority Badges */
+
         .badge-priority-High {
             background-color: #e74a3b;
             color: white;
@@ -73,7 +108,6 @@
             color: white;
         }
 
-        /* Task Status Badges */
         .badge-task-CompletedOnTime {
             background-color: #1cc88a;
             color: white;
@@ -103,8 +137,7 @@
             background-color: #5a5c69;
             color: white;
         }
-        /* For direct Arabic enum value mapping if not handled by C# logic */
-        /* These are applied if the C# logic directly outputs the Arabic enum string for the class */
+
         .badge-task-مكتملة {
             background-color: #1cc88a;
             color: white;
@@ -120,8 +153,6 @@
             color: white;
         }
 
-
-        /* Status Legend */
         .status-legend {
             display: flex;
             flex-wrap: wrap;
@@ -148,9 +179,7 @@
             border-radius: .2rem;
         }
 
-        /* Responsive Filter Form */
-        .filter-form-row .form-control,
-        .filter-form-row .btn {
+        .filter-form-row .form-control, .filter-form-row .btn {
             font-size: 0.875rem;
         }
 
@@ -164,13 +193,17 @@
                 max-width: 50%;
             }
 
-            .filter-form-row > .col-lg-3.mb-3 { /* Target the button's column specifically on this breakpoint */
+            .filter-form-row > .col-lg-3.mb-3:last-child { /* Target button column on this breakpoint */
                 flex: 0 0 100%;
                 max-width: 100%;
             }
         }
 
         @@media (max-width: 767px) {
+            .page-heading-outer-container { /* Optional: For fixed mobile nav */
+                /* margin-top: 60px; */
+            }
+
             .table-responsive {
                 border: 0;
             }
@@ -212,28 +245,7 @@
             .pagination-container .justify-content-md-end {
                 justify-content: center !important;
             }
-
-            .page-heading-buttons .btn-sm {
-                margin-bottom: 5px;
-                margin-right: 5px; /* Add some right margin for stacked buttons */
-            }
-
-            .page-heading-buttons {
-                display: flex;
-                flex-direction: column;
-                align-items: flex-start; /* Align buttons to the start when stacked */
-            }
-
-            @@media (min-width: 576px) { /* sm breakpoint and up */
-                .page-heading-buttons {
-                    flex-direction: row; /* Revert to row for larger screens */
-                    align-items: center;
-                }
-
-                    .page-heading-buttons .btn-sm {
-                        margin-bottom: 0;
-                    }
-            }
+            /* Styles for page-heading-buttons on very small screens are already handled by the main .page-heading-buttons CSS */
         }
 
         .table th.text-nowrap, .table td.text-nowrap {
@@ -242,7 +254,7 @@
     </style>
 }
 
-@if (!isAuthenticated) // Check if user is not authenticated at all
+@if (!isAuthenticated)
 {
     <div class="container-fluid mt-5">
         <div class="row justify-content-center">
@@ -264,7 +276,7 @@
         </div>
     </div>
 }
-else // User is authenticated (either admin or regular employee)
+else
 {
     @section Scripts {
     <script>
@@ -286,7 +298,7 @@ else // User is authenticated (either admin or regular employee)
         document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('taskSearchInput').value = '@search';
             document.getElementById('priorityFilterSelect').value = '@priorityFilter';
-            document.getElementById('statusFilterSelect').value = '@statusFilter'; // This is the string value from URL
+            document.getElementById('statusFilterSelect').value = '@statusFilter';
             document.getElementById('pageSizeSelect').value = '@pageSize';
         });
     </script>
@@ -294,18 +306,20 @@ else // User is authenticated (either admin or regular employee)
 
     <div class="container-fluid">
         <!-- Page Heading -->
-        <div class="d-sm-flex align-items-center justify-content-between mb-4">
-            <h1 class="h3 mb-0 text-gray-800">📋 Manage Tasks</h1>
-            <div class="page-heading-buttons">
-                @if (isAdmin)
-                {
-                    <a href="@Url.Action("AddTask", "Tasks")" class="btn btn-sm btn-success shadow-sm">
-                        <i class="fas fa-plus fa-sm text-white-50"></i> Add Task
+        <div class="page-heading-outer-container mb-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
+                <h1 class="h3 mb-2 mb-sm-0 text-gray-800">📋 Manage Tasks</h1>
+                <div class="page-heading-buttons mt-2 mt-sm-0">
+                    @if (isAdmin)
+                    {
+                        <a href="@Url.Action("AddTask", "Tasks")" class="btn btn-sm btn-success shadow-sm">
+                            <i class="fas fa-plus fa-sm text-white-50"></i> Add Task
+                        </a>
+                    }
+                    <a href="@Url.Action("Index", "Home")" class="btn btn-sm btn-secondary shadow-sm">
+                        <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back
                     </a>
-                }
-                <a href="@Url.Action("Index", "Home")" class="btn btn-sm btn-secondary shadow-sm">
-                    <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back
-                </a>
+                </div>
             </div>
         </div>
 
@@ -335,7 +349,7 @@ else // User is authenticated (either admin or regular employee)
                         <div class="col-md-4 col-lg-3 mb-3">
                             <label class="small font-weight-bold text-primary" for="taskSearchInput">Search Description</label>
                             <input type="text" id="taskSearchInput" name="search" class="form-control"
-                                   placeholder="Description, Client..." value="@search" />
+                                   placeholder="Description, Client, Employee..." value="@search" />
                         </div>
                         <div class="col-md-4 col-lg-3 mb-3">
                             <label class="small font-weight-bold text-primary" for="priorityFilterSelect">Priority</label>
@@ -355,8 +369,8 @@ else // User is authenticated (either admin or regular employee)
                                 @foreach (var statusValueInstance in Enum.GetValues(typeof(NedSwiss.Core.Enums.TaskStatus)))
                                 {
                                     var statusEnum = (NedSwiss.Core.Enums.TaskStatus)statusValueInstance;
-                                    var valStr = statusEnum.ToString().Replace("_", ""); // Value for query: e.g., "InProgress", "مكتملة"
-                                    var textStr = System.Text.RegularExpressions.Regex.Replace(statusEnum.ToString(), "_", " "); // Text for display
+                                    var valStr = statusEnum.ToString().Replace("_", "");
+                                    var textStr = System.Text.RegularExpressions.Regex.Replace(statusEnum.ToString(), "_", " ");
                                     <option value="@valStr" selected="@(statusFilter == valStr)">@textStr</option>
                                 }
                             </select>
@@ -383,7 +397,6 @@ else // User is authenticated (either admin or regular employee)
 
         <!-- Status Legend -->
         <div class="status-legend">
-            <p class="font-weight-bold text-primary mb-0">Task Status Legend:</p>
             <div class="legend-item">
                 <span class="legend-color-box badge-task-CompletedOnTime"></span>Completed (On Time)
             </div>
@@ -393,8 +406,12 @@ else // User is authenticated (either admin or regular employee)
             <div class="legend-item">
                 <span class="legend-color-box badge-task-InProgress"></span>In Progress
             </div>
-           
-          
+            <div class="legend-item">
+                <span class="legend-color-box badge-task-Overdue"></span>Overdue
+            </div>
+            <div class="legend-item">
+                <span class="legend-color-box badge-task-Pending"></span>Pending
+            </div>
             <div class="legend-item">
                 <span class="legend-color-box badge-task-Cancelled"></span>Cancelled
             </div>
@@ -414,6 +431,7 @@ else // User is authenticated (either admin or regular employee)
                         <thead class="bg-gray-200 text-gray-800">
                             <tr>
                                 <th class="text-nowrap">ID</th>
+                                <th class="text-nowrap">Client</th>
                                 <th>Description</th>
                                 <th class="text-nowrap">Priority</th>
                                 <th class="text-nowrap">Deadline</th>
@@ -430,7 +448,7 @@ else // User is authenticated (either admin or regular employee)
                             {
                                 <tr>
                                     <td colspan="10" class="text-center py-4 text-muted">
-                                        @if (!isAuthenticated)
+                                        @if (isAuthenticated)
                                         {
                                             if (!string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(priorityFilter) || !string.IsNullOrEmpty(statusFilter))
                                             {
@@ -456,7 +474,7 @@ else // User is authenticated (either admin or regular employee)
                             {
                                 foreach (var task in Model)
                                 {
-                                    string statusBadgeClass = "badge-task-Pending"; // Default for unhandled or upcoming
+                                    string statusBadgeClass = "badge-task-Pending";
                                     string displayTaskStatusText = System.Text.RegularExpressions.Regex.Replace(task.TaskStatus.ToString(), "_", " ");
 
                                     if (task.TaskStatus == NedSwiss.Core.Enums.TaskStatus.مكتملة || task.TaskStatus == NedSwiss.Core.Enums.TaskStatus.مكتملة)
@@ -474,13 +492,13 @@ else // User is authenticated (either admin or regular employee)
                                     {
                                         statusBadgeClass = "badge-task-InProgress";
                                     }
-                                    else if (task.TaskStatus == NedSwiss.Core.Enums.TaskStatus.غير_مكتملة) // Assuming Cancelled exists
+                                    else if (task.TaskStatus == NedSwiss.Core.Enums.TaskStatus.غير_مكتملة)
                                     {
                                         statusBadgeClass = "badge-task-Cancelled";
                                     }
-                                    else // Uncompleted, Pending, غير_مكتملة, etc.
+                                    else
                                     {
-                                        if (DateTime.Today > task.Deadline.Date && task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة && task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة) // Check if not already completed
+                                        if (DateTime.Today > task.Deadline.Date && task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة && task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة)
                                         {
                                             statusBadgeClass = "badge-task-Overdue";
                                         }
@@ -492,6 +510,7 @@ else // User is authenticated (either admin or regular employee)
 
                                     <tr class="task-row" data-task-id="@task.TaskId">
                                         <td>@task.TaskId</td>
+                                        <td>@task.ClientName</td>
                                         <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@task.TaskDescription">
                                             @task.TaskDescription
                                         </td>
@@ -524,7 +543,7 @@ else // User is authenticated (either admin or regular employee)
                                         <td class="action-buttons text-center">
                                             @if (task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة && task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة)
                                             {
-                                                <a href="@Url.Action("EditTask", "Tasks", new { taskId = task.TaskId })"
+                                                <a href="@Url.Action("EditTask", "Tasks", new { id = task.TaskId })"
                                                    class="btn btn-warning btn-sm" title="Edit">
                                                     <i class="fas fa-edit"></i>
                                                 </a>
@@ -536,8 +555,6 @@ else // User is authenticated (either admin or regular employee)
 
                                             @if (isAdmin)
                                             {
-                                                // Potential Delete Button
-
                                                 if (task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة && task.TaskStatus != NedSwiss.Core.Enums.TaskStatus.مكتملة)
                                                 {
                                                     <form asp-action="DeleteTask" asp-controller="Tasks" asp-route-id="@task.TaskId" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete task ID @task.TaskId? This action cannot be undone.');">
@@ -547,7 +564,6 @@ else // User is authenticated (either admin or regular employee)
                                                         </button>
                                                     </form>
                                                 }
-                                                
                                             }
                                         </td>
                                     </tr>
@@ -606,8 +622,7 @@ else // User is authenticated (either admin or regular employee)
                         }
                     </div>
                 </div>
-                
-                @* No other "no tasks" messages needed as table body handles it *@
+                }
             </div>
         </div>
     </div>

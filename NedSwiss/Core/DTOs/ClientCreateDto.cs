@@ -9,7 +9,7 @@ namespace NedSwiss.Core.DTOs
         public Recommendation Recommendation { get; set; }
         public string Services { get; set; }
         public string Contact { get; set; }
-        public string Notes { get; set; }
+        public string? Notes { get; set; }
         public Category Category { get; set; }
         public ContactType ContactType { get; set; }
     }

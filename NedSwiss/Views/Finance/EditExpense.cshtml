@@ -1,8 +1,15 @@
 ﻿@model NedSwiss.Core.Models.ViewModels.Finance.ExpenseEditViewModel
 @using NedSwiss.Core.Enums
+@inject IHttpContextAccessor HttpContextAccessor
+
 @{
     ViewData["Title"] = "Edit Expense";
     Layout = "_Layout";
+
+    // Session details (optional here, but good for consistency if needed later)
+    var session = HttpContextAccessor.HttpContext.Session;
+    var employeeRoles = session.GetString("employee_roles") ?? "";
+    var isAdmin = employeeRoles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
 }
 
 @section Styles {
@@ -31,6 +38,30 @@
     </style>
 @* Font Awesome is already included in _Layout.cshtml *@
 }
+@if (!isAdmin)
+
+{
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-primary">
+                    <h6 class="m-0 font-weight-bold text-white text-center">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Please Login
+                    </h6>
+                </div>
+                <div class="card-body text-center">
+                    <p class="lead">You need to log in as admin</p>
+                    <a href="@Url.Action("Login", "Account")" class="btn btn-primary btn-lg">
+                        <i class="fas fa-sign-in-alt mr-1"></i> Login Now
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+}
+else{
 
 <div class="container-fluid">
     <!-- Page Heading -->
@@ -277,4 +308,5 @@
             });
         });
     </script>
+}
 }

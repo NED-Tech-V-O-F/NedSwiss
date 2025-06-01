@@ -1,4 +1,6 @@
 ﻿@model NedSwiss.Core.Models.ViewModels.Finance.ProfitLossViewModel
+@inject IHttpContextAccessor HttpContextAccessor
+
 @{
     ViewData["Title"] = "Profit & Loss Statement";
     Layout = "_Layout";
@@ -8,6 +10,10 @@
     var chartData = new List<decimal> { Model.TotalRevenues, Model.TotalExpenses };
     var chartColors = new List<string> { "rgba(28, 200, 138, 0.8)", "rgba(231, 74, 59, 0.8)" };
     var chartBorderColors = new List<string> { "rgba(28, 200, 138, 1)", "rgba(231, 74, 59, 1)" };
+    // Session details (optional here, but good for consistency if needed later)
+    var session = HttpContextAccessor.HttpContext.Session;
+    var employeeRoles = session.GetString("employee_roles") ?? "";
+    var isAdmin = employeeRoles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
 }
 
 @section Styles {
@@ -53,7 +59,30 @@
         }
     </style>
 }
+@if (!isAdmin)
 
+{
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-primary">
+                    <h6 class="m-0 font-weight-bold text-white text-center">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Please Login
+                    </h6>
+                </div>
+                <div class="card-body text-center">
+                    <p class="lead">You need to log in as admin</p>
+                    <a href="@Url.Action("Login", "Account")" class="btn btn-primary btn-lg">
+                        <i class="fas fa-sign-in-alt mr-1"></i> Login Now
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+}
+else{
 <div class="container-fluid">
 
     <!-- Page Heading -->
@@ -315,4 +344,5 @@
             }
         });
     </script>
+}
 }

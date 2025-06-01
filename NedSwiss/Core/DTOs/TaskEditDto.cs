@@ -13,6 +13,6 @@ namespace NedSwiss.Core.DTOs
         public DeadlineStatus DeadlineStatus { get; set; }
         public decimal? TaskPrice { get; set; }
         public string FileUrl { get; set; }
-        public string Comments { get; set; }
+        public string? Comments { get; set; }
     }
 }

@@ -19,7 +19,36 @@ namespace NedSwiss.EF.Services
         {
             _unitOfWork = unitOfWork;
         }
+        public async Task<bool> DeleteExpenseAsync(int expenseId) // deletedByUserName for auditing (optional)
+        {
+            var expense = await _unitOfWork.Expenses.GetByIdAsync(expenseId);
+            if (expense == null)
+            {
+                return false; // Task not found
+            }
 
+
+            await _unitOfWork.Expenses.DeleteAsync(expense); // Mark as updated for soft delete
+            await _unitOfWork.CompleteAsync();
+            return true;
+
+
+        }
+        public async Task<bool> DeleteRevenueAsync(int revenueId) // deletedByUserName for auditing (optional)
+        {
+            var revenue = await _unitOfWork.Revenues.GetByIdAsync(revenueId);
+            if (revenue == null)
+            {
+                return false; // Task not found
+            }
+
+
+            await _unitOfWork.Revenues.DeleteAsync(revenue); // Mark as updated for soft delete
+            await _unitOfWork.CompleteAsync();
+            return true;
+
+
+        }
         public async Task<ProfitLossViewModel> GetProfitLossAsync()
         {
             var revenues = await _unitOfWork.Revenues.GetQueryable(null).OrderByDescending(r=>r.Id).Take(5).ToListAsync();

@@ -23,6 +23,45 @@ namespace NedSwiss.Controllers
             _employeeService = employeeService;
             _authService = authService;
         }
+        private bool IsAdmin()
+        {
+            var roles = HttpContext.Session.GetString("employee_roles") ?? "";
+            return roles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        // [Authorize(Roles = "Admin")] // Ensure only admins can delete
+        public async Task<IActionResult> DeleteEmployee(string id) // Renamed from taskId to id to match route value
+        {
+            if (IsAdmin() == false) // Re-check admin status or use [Authorize]
+            {
+                TempData["Message"] = "You are not authorized to perform this action.";
+                TempData["MessageType"] = "alert-danger"; // For styling the alert
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (!int.TryParse(id, out var taskIdInt))
+            {
+                TempData["Message"] = "Invalid Employee ID.";
+                TempData["MessageType"] = "alert-danger";
+                return RedirectToAction(nameof(Index));
+            }
+
+
+            var result = await _authService.DeleteEmployeeAsync(taskIdInt);
+
+            if (result)
+            {
+                TempData["Message"] = $"Employee (ID: {id}) has been deleted successfully.";
+                TempData["MessageType"] = "alert-success";
+            }
+            else
+            {
+                TempData["Message"] = $"Error: Could not delete Employee (ID: {id}). It might not exist or an error occurred.";
+                TempData["MessageType"] = "alert-danger";
+            }
+            return RedirectToAction(nameof(Employees));
+        }
 
         // GET: /Employee/Employees
         public async Task<IActionResult> Employees(int page = 1, int pageSize = 10, string search = "", string Status = "")

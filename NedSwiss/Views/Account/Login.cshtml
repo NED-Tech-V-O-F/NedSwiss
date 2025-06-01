@@ -3,7 +3,7 @@
 
 @{
     ViewData["Title"] = "Login";
-    Layout = null; // No main layout for the login page
+    Layout = null;
 }
 
 <!DOCTYPE html>
@@ -12,19 +12,82 @@
     <meta charset="utf-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-    <title>NED Swiss - Login</title> @* Changed title slightly *@
+    <title>NED Swiss - Login</title>
     <link href="~/vendor/fontawesome-free/css/all.min.css" rel="stylesheet" asp-append-version="true" />
     <link href="https://fonts.googleapis.com/css?family=Nunito:200,200i,300,300i,400,400i,600,600i,700,700i,800,800i,900,900i" rel="stylesheet" />
     <link href="~/css/sb-admin-2.min.css" rel="stylesheet" asp-append-version="true" />
     <style>
-        /* Custom style to ensure validation summary is visible if used */
         .validation-summary-errors ul {
-            padding-left: 20px; /* Indent list items */
+            padding-left: 20px;
             margin-bottom: 0;
         }
 
         .validation-summary-errors li {
-            list-style-type: disc; /* Use bullets */
+            list-style-type: disc;
+        }
+
+        .login-card-custom-bg {
+            background-color: #FBF9F8 !important;
+        }
+
+        .login-logo-container {
+            display: flex;
+            flex-direction: column; /* Stack elements if you add text below logo */
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            padding: 2rem; /* Add some padding around the logo */
+        }
+
+            .login-logo-container img {
+                /* Option A: Control by width, let height be auto (good for landscape logos) */
+                width: 150%; /* Try to fill the padding box */
+                max-width: 500px; /* Adjust this: Max pixel width you want the logo to be */
+                height: auto; /* Maintain aspect ratio */
+                object-fit: contain; /* Ensures the whole image is visible within bounds */
+                /* Option B: Control by height (if logo is more portrait or square) */
+                /* height: 60%; */ /* Percentage of the container's height */
+                /* max-height: 300px; */ /* Max pixel height */
+                /* width: auto; */ /* Maintain aspect ratio */
+            }
+
+        .login-form-side {
+            background-color: #FBF9F8 !important;
+        }
+
+        @@media (max-width: 991px) { /* lg breakpoint - when columns stack */
+            .card-body .row .col-lg-6:first-child { /* Image column */
+                min-height: auto; /* Let content define height */
+                padding-top: 2rem; /* Add padding when stacked */
+                padding-bottom: 1rem;
+                margin-bottom: 0; /* Remove bottom margin if form follows directly */
+            }
+
+            .login-logo-container img {
+                max-width: 380px; /* Adjust for tablet size */
+                /* If you used height control primarily: */
+                /* max-height: 200px; */
+            }
+
+            .login-form-side .p-5 {
+                padding-top: 2rem !important; /* Reduce top padding of form when stacked */
+            }
+        }
+
+        @@media (max-width: 767px) { /* md breakpoint */
+            .login-logo-container img {
+                max-width: 280px; /* Adjust for smaller mobile size */
+                /* If you used height control primarily: */
+                max-height: 150px;
+            }
+
+            .login-form-side .p-5 {
+                padding: 1.5rem !important; /* Further reduce padding on smallest screens */
+            }
+
+            .text-center.mb-4 img.d-lg-none { /* Logo above "Welcome Back" on mobile */
+                max-width: 300px !important;
+            }
         }
     </style>
 </head>
@@ -34,54 +97,43 @@
             <div class="col-xl-10 col-lg-12 col-md-9">
                 <div class="card o-hidden border-0 shadow-lg my-5">
                     <div class="card-body p-0">
-                        <div class="row">
-                            <div class="col-lg-6 d-none d-lg-block bg-login-image"></div>
-                            <div class="col-lg-6">
+                        <div class="row login-card-custom-bg no-gutters">
+                            @* Added no-gutters to remove column spacing if desired *@
+                            <div class="col-lg-6 d-none d-lg-block login-logo-container">
+                                <img src="~/img/NEDD.svg" alt="NED Swiss Logo" />
+                            </div>
+                            <div class="col-lg-6 login-form-side">
                                 <div class="p-5">
-                                    <div class="text-center">
-                                        <h1 class="h4 text-gray-900 mb-4">Welcome Back!</h1>
+                                    <div class="text-center mb-4">
+                                        <img src="~/img/NEDD.svg" alt="NED Swiss Logo" class="d-lg-none mb-3 img-fluid" style="max-width: 150px;" /> @* Added img-fluid *@
+                                        <h1 class="h4 text-gray-900">Welcome Back!</h1>
                                     </div>
 
-                                    @* --- ERROR MESSAGE DISPLAY AREA --- *@
                                     @if (ViewData["ErrorMessage"] != null)
                                     {
                                         <div class="alert alert-danger text-center" role="alert">
                                             @ViewData["ErrorMessage"]
                                         </div>
                                     }
-                                    @* You can also use ValidationSummary for model-level errors (though we are using ViewData now) *@
-                                    @* <div asp-validation-summary="ModelOnly" class="alert alert-danger text-center" role="alert"></div> *@
-
 
                                     <form asp-action="Login" method="post" class="user needs-validation" novalidate>
-                                        @* Added needs-validation and novalidate for Bootstrap styling *@
-                                        @Html.AntiForgeryToken() @* Good practice to include explicitly *@
+                                        @Html.AntiForgeryToken()
                                         <div class="form-group">
                                             <input asp-for="Email" class="form-control form-control-user" placeholder="Enter Email Address..." required />
-                                            <span asp-validation-for="Email" class="text-danger d-block small pl-3"></span> @* d-block small pl-3 for better styling *@
-                                            <div class="invalid-feedback ml-3">Please enter your email address.</div> @* For Bootstrap validation styling *@
+                                            <span asp-validation-for="Email" class="text-danger d-block small pl-3"></span>
+                                            <div class="invalid-feedback ml-3">Please enter your email address.</div>
                                         </div>
                                         <div class="form-group">
                                             <input asp-for="Password" class="form-control form-control-user" type="password" placeholder="Password" required />
                                             <span asp-validation-for="Password" class="text-danger d-block small pl-3"></span>
-                                            <div class="invalid-feedback ml-3">Please enter your password.</div> @* For Bootstrap validation styling *@
+                                            <div class="invalid-feedback ml-3">Please enter your password.</div>
                                         </div>
-                                        @* The "Remember Me" checkbox was missing its input field, added it.
-                                           However, your LoginViewModel and LoginDto don't have a RememberMe property.
-                                           If you want this functionality, you'll need to add it to both,
-                                           and then pass it to _signInManager.PasswordSignInAsync(..., model.RememberMe, ...)
-                                        *@
-                                      
-                                        <button type="submit" class="btn btn-primary btn-user btn-block">Login</button>
 
-                                        @* Removed this section as it's now above the form *@
-                                        @* @if (ViewData["ErrorMessage"] != null)
-                                        {
-                                            <div class="alert alert-danger mt-3">@ViewData["ErrorMessage"]</div>
-                                        } *@
+                                      
+
+                                        <button type="submit" class="btn btn-primary btn-user btn-block">Login</button>
                                     </form>
                                     <hr>
-                                  
                                 </div>
                             </div>
                         </div>
@@ -96,7 +148,6 @@
     <script src="~/js/sb-admin-2.min.js" asp-append-version="true"></script>
     @await Html.PartialAsync("_ValidationScriptsPartial")
     <script>
-        // Bootstrap client-side validation styling
         (function () {
             'use strict';
             window.addEventListener('load', function () {

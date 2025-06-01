@@ -17,6 +17,21 @@ namespace NedSwiss.EF.Services
         {
             _unitOfWork = unitOfWork;
         }
+        public async Task<bool> DeleteClientAsync(int clientId) // deletedByUserName for auditing (optional)
+        {
+            var client = await _unitOfWork.Clients.GetByIdAsync(clientId);
+            if (client == null)
+            {
+                return false; // Task not found
+            }
+
+
+            await _unitOfWork.Clients.DeleteAsync(client); // Mark as updated for soft delete
+            await _unitOfWork.CompleteAsync();
+            return true;
+
+
+        }
 
         public async Task<ClientPagedResultDto> GetClientsPagedAsync(int pageIndex, int pageSize, string search, string category)
         {

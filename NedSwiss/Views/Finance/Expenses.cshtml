@@ -14,7 +14,7 @@
     var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
 
     var search = ViewBag.Search as string ?? "";
-    var categoryFilter = ViewBag.Category as string ?? ""; // Still here from your code, remove if not used
+    var categoryFilter = ViewBag.Category as string ?? "";
     var paymentMethodFilter = ViewBag.PaymentMethod as string ?? "";
     var statusFilter = ViewBag.Status as string ?? "";
     var fromDate = ViewBag.FromDate as DateTime?;
@@ -23,11 +23,41 @@
 
 @section Styles {
     <style>
-        @@media (max-width: 768px) { /* Target mobile screens */
-            .page-heading-container { /* Add this class to your page heading div */
-                margin-top: 60px; /* Adjust as needed; 56px is common for Bootstrap navbars */
-            }
+        /* --- Styles for Responsive Page Heading Buttons (Copied from previous examples) --- */
+        .page-heading-buttons {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            width: 100%;
         }
+
+            .page-heading-buttons .btn {
+                width: 100%;
+                margin-bottom: 0.5rem;
+            }
+
+                .page-heading-buttons .btn:last-child {
+                    margin-bottom: 0;
+                }
+
+        @@media (min-width: 576px) { /* sm breakpoint and up */
+            .page-heading-buttons {
+                flex-direction: row;
+                align-items: center;
+                width: auto;
+            }
+
+                .page-heading-buttons .btn {
+                    width: auto;
+                    margin-bottom: 0;
+                    margin-left: 0.5rem;
+                }
+
+                    .page-heading-buttons .btn:first-child {
+                        margin-left: 0;
+                    }
+        }
+        /* --- End of Styles for Responsive Page Heading Buttons --- */
 
         .table-row-hover:hover {
             background-color: #f8f9fa;
@@ -60,43 +90,54 @@
 
         .badge-status-Pending {
             background-color: #f6c23e;
-            color: white;
+            color: #5a5c69;
         }
-
+        /* Adjusted text color */
         .badge-status-Partial {
             background-color: #36b9cc;
             color: white;
         }
 
         .total-amount-badge {
-            font-size: 1rem; /* Slightly reduced for better fit */
+            font-size: 1rem;
             padding: 0.4em 0.65em;
         }
 
-        /* Responsive adjustments for filter form */
         .filter-form-row .form-control,
         .filter-form-row .btn {
-            font-size: 0.875rem; /* Smaller font for filter inputs */
+            font-size: 0.875rem;
         }
 
         .filter-form-row label {
-            font-size: 0.8rem; /* Smaller labels */
+            font-size: 0.8rem;
         }
 
-        @@media (max-width: 991px) { /* Medium screens and down (before lg breakpoint) */
+        @@media (max-width: 991px) {
             .filter-form-row > .col-lg-1,
-            .filter-form-row > .col-lg-2 {
-                flex: 0 0 50%; /* Make smaller filters take 50% width */
-                max-width: 50%;
-            }
-
-            .filter-form-row > .col-md-6.col-lg-2 { /* Specifically target those that are also md-6 */
+            .filter-form-row > .col-lg-2,
+            .filter-form-row > .col-md-6.col-lg-2 { /* Target specific smaller columns */
                 flex: 0 0 50%;
                 max-width: 50%;
             }
+
+            .filter-form-row > .col-sm-6.col-md-4.col-lg-3 { /* Target search input */
+                flex: 0 0 100%; /* Full width on medium before stacking all */
+                max-width: 100%;
+            }
+
+            @@media (min-width: 768px) and (max-width: 991px) { /* md to lg-exclusive */
+                .filter-form-row > .col-sm-6.col-md-4.col-lg-3 { /* Revert search for md if others are beside */
+                    flex: 0 0 calc(33.333% - .5rem); /* Example: allow 3 per row */
+                    max-width: calc(33.333% - .5rem);
+                }
+            }
         }
 
-        @@media (max-width: 767px) { /* Small screens and down (md breakpoint) */
+        @@media (max-width: 767px) {
+            .page-heading-outer-container { /* Optional margin for fixed mobile nav */
+                /* margin-top: 60px; */
+            }
+
             .table-responsive {
                 border: 0;
             }
@@ -110,35 +151,36 @@
                 white-space: nowrap;
             }
 
-            .filter-form-row > div { /* All filter items take full width */
+            .filter-form-row > div {
                 flex: 0 0 100%;
                 max-width: 100%;
                 margin-bottom: 0.75rem !important;
             }
 
-            .pagination-sm .page-link { /* Make pagination buttons a bit smaller */
+            .pagination-sm .page-link {
                 padding: 0.25rem 0.5rem;
                 font-size: 0.75rem;
             }
 
-            .dataTables_info { /* Stack info and pagination on mobile */
+            .dataTables_info, .overall-total-container {
                 text-align: center;
                 margin-bottom: 0.5rem;
             }
 
-            .pagination-container .justify-content-md-end { /* Center pagination on mobile */
+            .pagination-container .justify-content-md-end {
                 justify-content: center !important;
             }
 
-            .total-amount-badge {
-                display: block; /* Make total amount badges stack nicely */
-                margin-bottom: 0.25rem;
-            }
-
-            .card-header .d-flex > div:last-child .badge { /* Ensure badges in header stack or wrap */
+            .card-header .d-flex > div:last-child .badge {
                 margin-left: 0 !important;
                 margin-right: 0.5rem !important;
+                display: block;
+                margin-bottom: .25rem;
             }
+
+                .card-header .d-flex > div:last-child .badge:last-child {
+                    margin-bottom: 0;
+                }
         }
     </style>
 }
@@ -146,12 +188,10 @@
 @if (!isAdmin)
 {
     <div class="container-fluid mt-5">
-        @* Added container-fluid for consistency *@
         <div class="row justify-content-center">
             <div class="col-md-8 col-lg-6">
                 <div class="card shadow mb-4">
                     <div class="card-header py-3 bg-danger text-white">
-                        @* Changed to danger for consistency with expense theme *@
                         <h6 class="m-0 font-weight-bold text-center">
                             <i class="fas fa-exclamation-triangle mr-2"></i>Access Denied
                         </h6>
@@ -172,9 +212,9 @@ else
 {
     @section Scripts {
     <script>
-        function submitFilterForm() {
+        function submitFilterForm(event) {
             const pageInput = document.getElementById('filterForm').querySelector('input[name="page"]');
-            if (pageInput && !event.target.classList.contains('page-link')) {
+            if (pageInput && (event === undefined || (event && event.target && !event.target.classList.contains('page-link')))) {
                 pageInput.value = '1';
             }
             document.getElementById('filterForm').submit();
@@ -189,7 +229,7 @@ else
 
         document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('searchInput').value = '@search';
-            // document.getElementById('categoryFilter').value = '@categoryFilter'; // Uncomment if category filter is re-added
+            // document.getElementById('categoryFilter').value = '@categoryFilter'; // Keep commented if not used
             document.getElementById('paymentMethodFilter').value = '@paymentMethodFilter';
             document.getElementById('statusFilter').value = '@statusFilter';
             document.getElementById('pageSizeSelect').value = '@pageSize';
@@ -205,22 +245,26 @@ else
 
     <div class="container-fluid">
         <!-- Page Heading -->
-        <div class="d-sm-flex align-items-center justify-content-between mb-4">
-            <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-money-bill-wave mr-2"></i>Manage Expenses</h1>
-            <div>
-                <a href="@Url.Action("AddExpense", "Finance")" class="d-none d-sm-inline-block btn btn-sm btn-danger shadow-sm">
-                    <i class="fas fa-plus fa-sm text-white-50"></i> Add Expense
-                </a>
-                <a href="@Url.Action("Index", "Finance")" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
-                    <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back
-                </a>
+        <div class="page-heading-outer-container mb-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
+                <h1 class="h3 mb-2 mb-sm-0 text-gray-800"><i class="fas fa-money-bill-wave mr-2"></i>Manage Expenses</h1>
+                <div class="page-heading-buttons mt-2 mt-sm-0">
+                    <a href="@Url.Action("AddExpense", "Finance")" class="btn btn-sm btn-danger shadow-sm">
+                        @* Danger color for Add Expense *@
+                        <i class="fas fa-plus fa-sm text-white-50"></i> Add Expense
+                    </a>
+                    <a href="@Url.Action("Index", "Finance")" class="btn btn-sm btn-secondary shadow-sm">
+                        <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back
+                    </a>
+                </div>
             </div>
         </div>
+
 
         <!-- Message Alert -->
         @if (TempData["Message"] != null)
         {
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <div class="alert @(TempData["MessageType"] as string ?? "alert-success") alert-dismissible fade show" role="alert">
                 @Html.Raw(TempData["Message"])
                 <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                     <span aria-hidden="true">×</span>
@@ -235,20 +279,17 @@ else
                     <h6 class="m-0 font-weight-bold text-white"><i class="fas fa-filter mr-2"></i>Filter Expenses</h6>
                 </div>
                 <div class="card-body pb-2">
-                    @* Reduced bottom padding slightly *@
                     <input type="hidden" name="page" value="@pageIndex" />
                     <input type="hidden" id="pageSizeHidden" name="pageSize" value="@pageSize" />
                     <div class="row filter-form-row align-items-end">
-                        @* align-items-end for button alignment *@
                         <div class="col-sm-6 col-md-4 col-lg-3 mb-3">
-                            @* Adjusted grid classes for better flow *@
                             <label class="small font-weight-bold text-primary" for="searchInput">Search</label>
                             <input type="text" id="searchInput" name="search" class="form-control" placeholder="Supplier, Product..." value="@search" />
                         </div>
-                        @* Removed Category Filter as per previous correction
+                        @* If ExpenseCategory filter is needed, uncomment and ensure 'categoryFilter' variable is used
                         <div class="col-sm-6 col-md-4 col-lg-2 mb-3">
                             <label class="small font-weight-bold text-primary" for="categoryFilter">Category</label>
-                            <select id="categoryFilter" name="category" class="form-control" onchange="submitFilterForm()">
+                            <select id="categoryFilter" name="category" class="form-control" onchange="submitFilterForm(event)">
                                 <option value="">All Categories</option>
                                 @foreach (var cat in Enum.GetValues(typeof(ExpenseCategory)))
                                 {
@@ -259,7 +300,7 @@ else
                         *@
                         <div class="col-sm-6 col-md-4 col-lg-2 mb-3">
                             <label class="small font-weight-bold text-primary" for="paymentMethodFilter">Payment Method</label>
-                            <select id="paymentMethodFilter" name="paymentMethod" class="form-control" onchange="submitFilterForm()">
+                            <select id="paymentMethodFilter" name="paymentMethod" class="form-control" onchange="submitFilterForm(event)">
                                 <option value="">All Methods</option>
                                 @foreach (var pm in Enum.GetValues(typeof(PaymentMethod)))
                                 {
@@ -269,7 +310,7 @@ else
                         </div>
                         <div class="col-sm-6 col-md-4 col-lg-2 mb-3">
                             <label class="small font-weight-bold text-primary" for="statusFilter">Status</label>
-                            <select id="statusFilter" name="status" class="form-control" onchange="submitFilterForm()">
+                            <select id="statusFilter" name="status" class="form-control" onchange="submitFilterForm(event)">
                                 <option value="">All Statuses</option>
                                 @foreach (var fs in Enum.GetValues(typeof(FinanceStatus)))
                                 {
@@ -279,14 +320,13 @@ else
                         </div>
                         <div class="col-sm-6 col-md-4 col-lg-2 mb-3">
                             <label class="small font-weight-bold text-primary" for="fromDateFilter">From Date</label>
-                            <input type="date" id="fromDateFilter" name="fromDate" class="form-control" value="@fromDate?.ToString("yyyy-MM-dd")" onchange="submitFilterForm()" />
+                            <input type="date" id="fromDateFilter" name="fromDate" class="form-control" value="@fromDate?.ToString("yyyy-MM-dd")" onchange="submitFilterForm(event)" />
                         </div>
                         <div class="col-sm-6 col-md-4 col-lg-2 mb-3">
                             <label class="small font-weight-bold text-primary" for="toDateFilter">To Date</label>
-                            <input type="date" id="toDateFilter" name="toDate" class="form-control" value="@toDate?.ToString("yyyy-MM-dd")" onchange="submitFilterForm()" />
+                            <input type="date" id="toDateFilter" name="toDate" class="form-control" value="@toDate?.ToString("yyyy-MM-dd")" onchange="submitFilterForm(event)" />
                         </div>
                         <div class="col-sm-12 col-md-4 col-lg-1 mb-3">
-                            @* Button column, takes remaining space or full width on smallest screens *@
                             <button class="btn btn-danger w-100" type="submit" title="Apply Filters"><i class="fas fa-search"></i> <span class="d-lg-none">Search</span></button>
                         </div>
                     </div>
@@ -308,16 +348,13 @@ else
         <!-- Expenses Table -->
         <div class="card shadow mb-4">
             <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between" style="background-color: #e74a3b;">
-                @* flex-wrap for mobile *@
-                <h6 class="m-0 font-weight-bold text-white mr-auto"><i class="fas fa-list-alt mr-2"></i>Expense List</h6> @* mr-auto to push badges right *@
+                <h6 class="m-0 font-weight-bold text-white mr-auto"><i class="fas fa-list-alt mr-2"></i>Expense List</h6>
                 <div class="text-white">
-                    @* Wrap badges for better control *@
                     <span class="badge badge-warning total-amount-badge mr-2">Displayed: @ViewBag.CurrentPageTotalAmount?.ToString("C")</span>
                     <span class="badge badge-light total-amount-badge">Records: @totalCount</span>
                 </div>
             </div>
             <div class="card-body p-2 p-md-3">
-                @* Reduced padding for table on small screens *@
                 <div class="table-responsive">
                     <table class="table table-bordered table-hover" width="100%" cellspacing="0">
                         <thead class="bg-gray-200 text-gray-800">
@@ -328,6 +365,7 @@ else
                                 <th>Product/Service</th>
                                 <th class="text-nowrap text-right">Amount</th>
                                 <th class="text-nowrap">Payment Method</th>
+                                @*<th>Category</th>*@ @* Uncomment if you re-add category *@
                                 <th class="text-nowrap">Status</th>
                                 <th>Notes</th>
                                 <th class="text-nowrap">Actions</th>
@@ -338,8 +376,15 @@ else
                             {
                                 <tr>
                                     <td colspan="9" class="text-center py-4 text-muted">
-                                        @* Colspan updated *@
-                                        <i class="fas fa-info-circle mr-1"></i> No expenses found.
+                                        @* Adjusted colspan *@
+                                        @if (!string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(categoryFilter) || !string.IsNullOrEmpty(paymentMethodFilter) || !string.IsNullOrEmpty(statusFilter) || fromDate.HasValue || toDate.HasValue)
+                                        {
+                                            @:No expenses found matching your filter criteria.
+                                        }
+                                        else
+                                        {
+                                            @:No expenses found. You can <a href="@Url.Action("AddExpense", "Finance")">add a new expense</a>.
+                                        }
                                     </td>
                                 </tr>
                             }
@@ -354,6 +399,7 @@ else
                                         <td>@expense.ProductService</td>
                                         <td class="text-right">@expense.Amount.ToString("C")</td>
                                         <td>@System.Text.RegularExpressions.Regex.Replace(expense.PaymentMethod.ToString(), "([A-Z])", " $1").Trim()</td>
+                                        @* <td>@System.Text.RegularExpressions.Regex.Replace(expense.Category.ToString(), "([A-Z])", " $1").Trim()</td> *@ @* Uncomment if category is back *@
                                         <td>
                                             <span class="badge badge-status-@expense.Status.ToString()">
                                                 @expense.Status.ToString()
@@ -367,6 +413,10 @@ else
                                                class="btn btn-warning btn-sm" title="Edit">
                                                 <i class="fas fa-edit"></i>
                                             </a>
+                                            <form asp-action="DeleteExpense" asp-controller="Finance" asp-route-id="@expense.Id" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this expense record?');">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-danger btn-sm" title="Delete"><i class="fas fa-trash"></i></button>
+                                            </form>
                                         </td>
                                     </tr>
                                 }
@@ -383,7 +433,7 @@ else
                             @($"Showing {((pageIndex - 1) * pageSize) + 1} to {Math.Min(pageIndex * pageSize, totalCount)} of {totalCount} entries")
                         }
                     </div>
-                    <div class="col-md-4 text-center text-md-right font-weight-bold mb-2 mb-md-0">
+                    <div class="col-md-4 text-center text-md-right font-weight-bold mb-2 mb-md-0 overall-total-container">
                         @if (ViewBag.OverallTotalAmount != null && (totalCount > pageSize || !string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(categoryFilter) || !string.IsNullOrEmpty(paymentMethodFilter) || !string.IsNullOrEmpty(statusFilter) || fromDate != null || toDate != null))
                         {
                             <span class="badge badge-danger total-amount-badge">Overall (Filtered): @ViewBag.OverallTotalAmount?.ToString("C")</span>
@@ -394,7 +444,6 @@ else
                         }
                     </div>
                     <div class="col-md-4 pagination-container">
-                        @* Added class for easier targeting *@
                         @if (totalPages > 1)
                         {
                             <nav aria-label="Page navigation">
@@ -406,13 +455,13 @@ else
                                         <a class="page-link" href="@Url.Action("Expenses", new { page = Math.Max(1, pageIndex - 1), pageSize, search, category = categoryFilter, paymentMethod = paymentMethodFilter, status = statusFilter, fromDate = fromDate?.ToString("yyyy-MM-dd"), toDate = toDate?.ToString("yyyy-MM-dd") })" title="Previous"><i class="fas fa-angle-left"></i></a>
                                     </li>
                                     @{
-                                        int startPage = Math.Max(1, pageIndex - 2);
-                                        int endPage = Math.Min(totalPages, pageIndex + 2);
+                                        int startP = Math.Max(1, pageIndex - 2);
+                                        int endP = Math.Min(totalPages, pageIndex + 2);
                                         if (pageIndex > 3 && totalPages > 5)
                                         {
                                             <li class="page-item disabled"><span class="page-link">...</span></li>
                                         }
-                                        for (int i = startPage; i <= endPage; i++)
+                                        for (int i = startP; i <= endP; i++)
                                         {
                                             if (i > 0 && i <= totalPages)
                                             {

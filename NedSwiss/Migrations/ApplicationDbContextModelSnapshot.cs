@@ -243,7 +243,7 @@ namespace NedSwiss.Migrations
 
                     b.Property<string>("Date")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -254,6 +254,9 @@ namespace NedSwiss.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Date")
+                        .HasDatabaseName("IX_CashFlow_Date");
 
                     b.ToTable("CashFlow");
                 });
@@ -289,7 +292,7 @@ namespace NedSwiss.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
@@ -302,6 +305,18 @@ namespace NedSwiss.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Category")
+                        .HasDatabaseName("IX_Client_Category");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_Client_CreatedAt");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("IX_Client_Name");
+
+                    b.HasIndex("Category", "Name")
+                        .HasDatabaseName("IX_Client_Category_Name");
 
                     b.ToTable("Clients");
                 });
@@ -330,7 +345,7 @@ namespace NedSwiss.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
@@ -342,7 +357,17 @@ namespace NedSwiss.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ApplicationUserId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasDatabaseName("IX_Employee_ApplicationUserId");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_Employee_CreatedAt");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("IX_Employee_Name");
+
+                    b.HasIndex("IsActive", "Name")
+                        .HasDatabaseName("IX_Employee_IsActive_Name");
 
                     b.ToTable("Employees");
                 });
@@ -376,9 +401,21 @@ namespace NedSwiss.Migrations
 
                     b.Property<string>("SupplierName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Date")
+                        .HasDatabaseName("IX_Expense_Date");
+
+                    b.HasIndex("SupplierName")
+                        .HasDatabaseName("IX_Expense_SupplierName");
+
+                    b.HasIndex("PaymentMethod", "Date")
+                        .HasDatabaseName("IX_Expense_PaymentMethod_Date");
+
+                    b.HasIndex("Status", "Date")
+                        .HasDatabaseName("IX_Expense_Status_Date");
 
                     b.ToTable("Expenses");
                 });
@@ -396,7 +433,7 @@ namespace NedSwiss.Migrations
 
                     b.Property<string>("ClientName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<DateTime>("Date")
                         .HasColumnType("datetime2");
@@ -415,6 +452,18 @@ namespace NedSwiss.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ClientName")
+                        .HasDatabaseName("IX_Revenue_ClientName");
+
+                    b.HasIndex("Date")
+                        .HasDatabaseName("IX_Revenue_Date");
+
+                    b.HasIndex("PaymentMethod", "Date")
+                        .HasDatabaseName("IX_Revenue_PaymentMethod_Date");
+
+                    b.HasIndex("Status", "Date")
+                        .HasDatabaseName("IX_Revenue_Status_Date");
 
                     b.ToTable("Revenues");
                 });
@@ -451,11 +500,11 @@ namespace NedSwiss.Migrations
 
                     b.Property<string>("Priority")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Responsible")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("TaskDescription")
                         .IsRequired()
@@ -466,13 +515,37 @@ namespace NedSwiss.Migrations
 
                     b.Property<string>("TaskStatus")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AssignedEmployeeId");
+                    b.HasIndex("AssignedEmployeeId")
+                        .HasDatabaseName("IX_Task_AssignedEmployeeId");
 
-                    b.HasIndex("ClientId");
+                    b.HasIndex("ClientId")
+                        .HasDatabaseName("IX_Task_ClientId");
+
+                    b.HasIndex("Deadline")
+                        .HasDatabaseName("IX_Task_Deadline");
+
+                    b.HasIndex("DoneAt")
+                        .HasDatabaseName("IX_Task_DoneAt_NotNull")
+                        .HasFilter("[DoneAt] IS NOT NULL");
+
+                    b.HasIndex("Priority")
+                        .HasDatabaseName("IX_Task_Priority");
+
+                    b.HasIndex("Responsible")
+                        .HasDatabaseName("IX_Task_Responsible");
+
+                    b.HasIndex("TaskStatus")
+                        .HasDatabaseName("IX_Task_Status");
+
+                    b.HasIndex("Responsible", "Deadline")
+                        .HasDatabaseName("IX_Task_Responsible_Deadline");
+
+                    b.HasIndex("TaskStatus", "Deadline")
+                        .HasDatabaseName("IX_Task_Status_Deadline");
 
                     b.ToTable("Task");
                 });

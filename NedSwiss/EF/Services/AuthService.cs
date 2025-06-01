@@ -7,6 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using NedSwiss.Core.DTOs;
@@ -41,7 +42,40 @@ namespace NedSwiss.EF.Services
             _jwt = jwt.Value;
             _unitOfWork = unitOfWork;
         }
+        // ... (constructor and other methods) ...
 
+        public async Task<bool> DeleteEmployeeAsync(int employeeId) // deletedByUserName for auditing (optional)
+        {
+            var employee = await _unitOfWork.Employees.GetByIdAsync(employeeId);
+            if (employee == null)
+            {
+                return false; // Task not found
+            }
+            var user = await _userManager.FindByIdAsync(employee.ApplicationUserId);
+            var tasks=await _unitOfWork.Tasks.GetQueryable(t=>t.AssignedEmployeeId==employee.Id).ToListAsync();
+            foreach (var task in tasks)
+            {
+               await _unitOfWork.Tasks.DeleteAsync(task);
+            }
+
+            await _unitOfWork.Employees.DeleteAsync(employee); // Mark as updated for soft delete
+            await _unitOfWork.CompleteAsync();
+
+            // Optionally, delete the user account
+            if (user != null)
+            {
+                var result = await _userManager.DeleteAsync(user);
+                if (!result.Succeeded)
+                {
+                    // Handle errors if needed
+                    return false;
+                }
+            }
+
+            return true;
+
+
+        }
         public async Task<AuthDTO> LoginAsync(LoginDto loginDto)
         {
             var user = await _userManager.FindByEmailAsync(loginDto.Email);

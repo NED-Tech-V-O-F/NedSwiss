@@ -24,7 +24,7 @@ namespace NedSwiss.EF.Services
                  string priorityFilter, // Renamed for clarity
                  string statusFilter,   // Renamed for clarity
                  bool isAdmin,
-                 string employeeName,
+                 string employeeName,   
                  int pageIndex,
                  int pageSize)
         {
@@ -40,7 +40,7 @@ namespace NedSwiss.EF.Services
             // Search filter
             if (!string.IsNullOrWhiteSpace(search))
             {
-                query = query.Where(t => t.TaskDescription.Contains(search) || (t.Client != null && t.Client.Name.Contains(search)));
+                query = query.Where(t => t.TaskDescription.Contains(search)||(t.Responsible!=null &&t.Responsible.Contains(search)) || (t.Client != null && t.Client.Name.Contains(search)));
             }
 
             // Priority filter (assuming Priority enum values like "High", "Medium", "Low" are stored as strings)
@@ -55,10 +55,14 @@ namespace NedSwiss.EF.Services
             {
                 // Normalize the filter value if needed, or ensure the DB stores values like "InProgress"
                 string dbStatusFilter = statusFilter; // Assuming statusFilter from view already matches DB storage like "InProgress"
-                if (Enum.TryParse<Core.Enums.TaskStatus>(statusFilter, true, out _)) // Validate
-                {
+                if (dbStatusFilter == "غيرمكتملة")
+                    dbStatusFilter = Core.Enums.TaskStatus.غير_مكتملة.ToString();
+                else if (dbStatusFilter == "قيدالتنفيذ")
+                    dbStatusFilter = Core.Enums.TaskStatus.قيد_التنفيذ.ToString();
+              
+                  
                     query = query.Where(t => t.TaskStatus == dbStatusFilter);
-                }
+                
             }
             query .Include(t => t.Client)
                 .Include(t => t.AssignedEmployee); // If you want to pull employee details from relation

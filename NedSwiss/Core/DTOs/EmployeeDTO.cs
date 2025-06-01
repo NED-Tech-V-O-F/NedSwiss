@@ -10,7 +10,7 @@
         public string Phone { get; set; }
         public string TasksAssigned { get; set; }
         public string Status { get; set; }
-        public string Notes { get; set; }
+        public string? Notes { get; set; }
         public string LastUpdate { get; set; }
         public string CompletedTasks { get; set; }
     }

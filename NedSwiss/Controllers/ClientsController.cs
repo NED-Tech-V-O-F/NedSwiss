@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Mvc;
 using NedSwiss.Core.DTOs;
 using NedSwiss.Core.Enums;
 using NedSwiss.Core.Interfaces;
+using NedSwiss.Core.Models;
 using NedSwiss.Core.Models.ViewModels.Client;
+using NedSwiss.EF.Services;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -16,7 +18,47 @@ namespace NedSwiss.Controllers
         {
             _clientService = clientService;
         }
+        // Helper to check admin role from session
+        private bool IsAdmin()
+        {
+            var roles = HttpContext.Session.GetString("employee_roles") ?? "";
+            return roles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
+        }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        // [Authorize(Roles = "Admin")] // Ensure only admins can delete
+        public async Task<IActionResult> DeleteClient(string id) // Renamed from taskId to id to match route value
+        {
+            if (IsAdmin() == false) // Re-check admin status or use [Authorize]
+            {
+                TempData["Message"] = "You are not authorized to perform this action.";
+                TempData["MessageType"] = "alert-danger"; // For styling the alert
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (!int.TryParse(id, out var clientId))
+            {
+                TempData["Message"] = "Invalid Expense ID.";
+                TempData["MessageType"] = "alert-danger";
+                return RedirectToAction(nameof(Index));
+            }
+
+
+            var result = await _clientService.DeleteClientAsync(clientId);
+
+            if (result)
+            {
+                TempData["Message"] = $"Client (ID: {id}) has been deleted successfully.";
+                TempData["MessageType"] = "alert-success";
+            }
+            else
+            {
+                TempData["Message"] = $"Error: Could not delete Client (ID: {id}). It might not exist or an error occurred.";
+                TempData["MessageType"] = "alert-danger";
+            }
+            return RedirectToAction(nameof(Index));
+        }
         public async Task<IActionResult> Index(int page = 1, int pageSize = 10, string search = "", string category = "")
         {
             // category is now the int value as string, or empty

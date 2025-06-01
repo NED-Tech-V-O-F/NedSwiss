@@ -1,5 +1,7 @@
 ﻿@model IEnumerable<NedSwiss.Core.Models.ViewModels.Client.ClientViewModel>
 @using NedSwiss.Core.Enums
+@inject IHttpContextAccessor HttpContextAccessor
+
 @{
     ViewData["Title"] = "Manage Clients";
     Layout = "_Layout";
@@ -9,6 +11,11 @@
     var totalPages = (int)Math.Ceiling((double)totalCount / pageSize);
     var search = ViewBag.Search as string ?? "";
     var category = ViewBag.Category as string ?? "";
+
+    // Session details (optional here, but good for consistency if needed later)
+    var session = HttpContextAccessor.HttpContext.Session;
+    var employeeRoles = session.GetString("employee_roles") ?? "";
+    var isAdmin = employeeRoles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
 }
 
 @section Styles {
@@ -32,7 +39,44 @@
             color: #4e73df;
         }
 
-        @@media (max-width: 768px) {
+        /* --- Styles for Responsive Page Heading Buttons --- */
+        .page-heading-buttons {
+            display: flex;
+            flex-direction: column; /* Stack buttons by default (mobile first) */
+            align-items: flex-start; /* Align to the start when stacked */
+            width: 100%; /* Take full width when stacked initially */
+        }
+
+            .page-heading-buttons .btn {
+                width: 100%; /* Make buttons full width when stacked */
+                margin-bottom: 0.5rem; /* Space between stacked buttons */
+            }
+
+                .page-heading-buttons .btn:last-child {
+                    margin-bottom: 0;
+                }
+
+        @@media (min-width: 576px) { /* sm breakpoint and up */
+            .page-heading-buttons {
+                flex-direction: row; /* Buttons in a row on larger screens */
+                align-items: center;
+                width: auto; /* Revert to auto width for the container */
+            }
+
+                .page-heading-buttons .btn {
+                    width: auto; /* Revert to auto width for buttons */
+                    margin-bottom: 0;
+                    margin-left: 0.5rem; /* Space between horizontal buttons */
+                }
+
+                    .page-heading-buttons .btn:first-child {
+                        margin-left: 0;
+                    }
+        }
+        /* --- End of Styles for Responsive Page Heading Buttons --- */
+
+
+        @@media (max-width: 768px) { /* This is your existing media query */
             .table-responsive {
                 border: 0;
             }
@@ -48,30 +92,40 @@
                 white-space: nowrap;
             }
         }
+        /* Optional: To ensure heading buttons are below any fixed mobile nav */
+        @@media (max-width: 767px) { /* Adjust breakpoint if your mobile nav behavior is different */
+            .page-heading-outer-container {
+                /* margin-top: 60px; /* Adjust based on your fixed mobile navbar height */
+            }
+        }
     </style>
 }
 
 @section Scripts {
     <script>
         function submitFilterForm() {
+            const pageInput = document.getElementById('filterForm').querySelector('input[name="page"]');
+             if (pageInput && (event === undefined || (event && event.target && !event.target.classList.contains('page-link')))) {
+                pageInput.value = '1';
+            }
             document.getElementById('filterForm').submit();
         }
 
         function changePageSize() {
             document.getElementById('pageSize').value = document.getElementById('pageSizeSelect').value;
+             const pageInput = document.getElementById('filterForm').querySelector('input[name="page"]');
+            if (pageInput) pageInput.value = '1'; // Reset to page 1
             submitFilterForm();
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-            // Set initial values from server
             document.getElementById('searchInput').value = '@search';
             document.getElementById('categoryFilter').value = '@category';
             document.getElementById('pageSizeSelect').value = '@pageSize';
 
-            // Make rows clickable
             document.querySelectorAll('.client-row').forEach(row => {
                 row.addEventListener('click', function(e) {
-                    if (!e.target.classList.contains('btn') && e.target.tagName !== 'A') {
+                    if (!e.target.closest('a, button')) { // Use closest to handle clicks on icons inside buttons
                         const clientId = this.getAttribute('data-client-id');
                         if (clientId) {
                             window.location.href = `@Url.Action("ViewClient", "Clients")?clientId=${clientId}`;
@@ -83,24 +137,59 @@
     </script>
 }
 
-<div class="container-fluid">
-    <!-- Page Heading -->
-    <div class="d-sm-flex align-items-center justify-content-between mb-4">
-        <h1 class="h3 mb-0 text-gray-800">Manage Clients</h1>
-        <div>
-            <a href="@Url.Action("AddClient", "Clients")" class="d-none d-sm-inline-block btn btn-sm btn-success shadow-sm">
-                <i class="fas fa-plus fa-sm text-white-50"></i> Add Client
-            </a>
+
+@if (!isAdmin)
+
+{
+
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 bg-primary">
+                    <h6 class="m-0 font-weight-bold text-white text-center">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Please Login
+                    </h6>
+                </div>
+                <div class="card-body text-center">
+                    <p class="lead">You need to log in as admin</p>
+                    <a href="@Url.Action("Login", "Account")" class="btn btn-primary btn-lg">
+                        <i class="fas fa-sign-in-alt mr-1"></i> Login Now
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
+
+}
+else{
+<div class="container-fluid">
+    <!-- Page Heading -->
+    <div class="page-heading-outer-container mb-4">
+        @* Added an outer container for potential top margin on mobile *@
+        <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
+            <h1 class="h3 mb-2 mb-sm-0 text-gray-800"><i class="fas fa-users mr-2"></i>Manage Clients</h1>
+            <div class="page-heading-buttons mt-2 mt-sm-0">
+                @* Added mt-2 mt-sm-0 for spacing when stacked *@
+                @* Removed d-none d-sm-inline-block from buttons to let CSS control display *@
+                <a href="@Url.Action("AddClient", "Clients")" class="btn btn-sm btn-success shadow-sm">
+                    <i class="fas fa-plus fa-sm text-white-50"></i> Add Client
+                </a>
+                @* Add other buttons here if needed, they will stack/row with the Add Client button *@
+                <a href="@Url.Action("Index", "Home")" class="btn btn-sm btn-secondary shadow-sm">
+                    <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to Home
+                </a>
+            </div>
+        </div>
+    </div>
+
 
     <!-- Message Alert -->
     @if (TempData["Message"] != null)
     {
         <div class="alert alert-success alert-dismissible fade show" role="alert">
-            @TempData["Message"]
+            @Html.Raw(TempData["Message"]) @* Using Html.Raw if message might contain HTML *@
             <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
+                <span aria-hidden="true">×</span>
             </button>
         </div>
     }
@@ -114,41 +203,37 @@
                 </h6>
             </div>
             <div class="card-body">
-                <div class="row">
-                    <div class="col-md-4 mb-3">
-                        <label class="small font-weight-bold text-primary">Search</label>
-                        <div class="input-group">
-                            <input type="text" id="searchInput" name="search" class="form-control"
-                                   placeholder="Search by name..." value="@search" />
-                            <div class="input-group-append">
-                                <button class="btn btn-primary" type="submit">
-                                    <i class="fas fa-search"></i>
-                                </button>
-                            </div>
-                        </div>
+                <div class="row align-items-end">
+                    @* Added align-items-end for better vertical alignment of button *@
+                    <div class="col-md-4 col-lg-5 mb-3">
+                        @* Adjusted grid for better spacing *@
+                        <label class="small font-weight-bold text-primary" for="searchInput">Search</label>
+                        <input type="text" id="searchInput" name="search" class="form-control"
+                               placeholder="Search by name..." value="@search" />
                     </div>
-                    <div class="col-md-4 mb-3">
-                        <label class="small font-weight-bold text-primary">Category</label>
+                    <div class="col-md-4 col-lg-3 mb-3">
+                        <label class="small font-weight-bold text-primary" for="categoryFilter">Category</label>
                         <select id="categoryFilter" name="category" class="form-control" onchange="submitFilterForm()">
                             <option value="">All Categories</option>
                             @foreach (Category cat in Enum.GetValues(typeof(Category)))
                             {
-                                <option value="@((int)cat)" selected="@(category == ((int)cat).ToString() ? "selected" : null)">@cat</option>
+                                <option value="@((int)cat)" selected="@(category == ((int)cat).ToString())">@cat</option>
                             }
                         </select>
                     </div>
-                    <div class="col-md-4 mb-3">
-                        <label class="small font-weight-bold text-primary">Items Per Page</label>
-                        <div class="input-group">
-                            <select id="pageSizeSelect" class="form-control" onchange="changePageSize()">
-                                <option value="5">5</option>
-                                <option value="10">10</option>
-                                <option value="20">20</option>
-                                <option value="50">50</option>
-                            </select>
-                            <input type="hidden" id="pageSize" name="pageSize" value="@pageSize" />
-                            <input type="hidden" name="page" value="1" />
-                        </div>
+                    <div class="col-md-3 col-lg-3 mb-3">
+                        <label class="small font-weight-bold text-primary" for="pageSizeSelect">Items Per Page</label>
+                        <select id="pageSizeSelect" class="form-control" onchange="changePageSize()">
+                            <option value="5" selected="@(pageSize == 5)">5</option>
+                            <option value="10" selected="@(pageSize == 10)">10</option>
+                            <option value="20" selected="@(pageSize == 20)">20</option>
+                            <option value="50" selected="@(pageSize == 50)">50</option>
+                        </select>
+                        <input type="hidden" id="pageSize" name="pageSize" value="@pageSize" />
+                        <input type="hidden" name="page" value="1" /> @* This will be overridden by pagination but good for filter submission *@
+                    </div>
+                    <div class="col-md-1 col-lg-1 mb-3">
+                        <button class="btn btn-primary w-100" type="submit"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
             </div>
@@ -165,7 +250,8 @@
         </div>
         <div class="card-body">
             <div class="table-responsive">
-                <table class="table table-bordered" width="100%" cellspacing="0">
+                <table class="table table-bordered table-hover" width="100%" cellspacing="0">
+                    @* Added table-hover *@
                     <thead class="bg-gray-200">
                         <tr>
                             <th>ID</th>
@@ -174,147 +260,122 @@
                             <th>Contact</th>
                             <th>Recommendation</th>
                             <th>Category</th>
-                            <th>ContactType</th>
+                            <th>Contact Type</th> @* Corrected casing *@
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var client in Model)
-                        {
-                            <tr class="client-row" data-client-id="@client.ClientId">
-                                <td>@client.ClientId</td>
-                                <td>@client.Name</td>
-                                <td>@client.Business</td>
-                                <td>@client.Contact</td>
-                                <td>@client.Recommendation</td>
-                                <td>@client.Category</td>
-                                <td>@client.ContactType</td>
-
-                                <td class="action-buttons">
-                                    <a href="@Url.Action("ViewClient", "Clients", new { clientId = client.ClientId })"
-                                       class="btn btn-info btn-sm" title="View">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                    <a href="@Url.Action("EditClient", "Clients", new { clientId = client.ClientId })"
-                                       class="btn btn-warning btn-sm" title="Edit">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                </td>
-
-                            </tr>
-                        }
                         @if (!Model.Any())
                         {
                             <tr>
-                                <td colspan="6" class="text-center">No clients found</td>
+                                <td colspan="8" class="text-center py-3">
+                                    @* Adjusted colspan and padding *@
+                                    @if (!string.IsNullOrEmpty(search) || !string.IsNullOrEmpty(category))
+                                    {
+                                        @:No clients found matching your filter criteria.
+                                    }
+                                    else
+                                    {
+                                        @:No clients found. You can <a href="@Url.Action("AddClient", "Clients")">add a new client</a>.
+                                    }
+                                </td>
                             </tr>
+                        }
+                        else
+                        {
+                            foreach (var client in Model)
+                            {
+                                <tr class="client-row" data-client-id="@client.ClientId">
+                                    <td>@client.ClientId</td>
+                                    <td>@client.Name</td>
+                                    <td>@client.Business</td>
+                                    <td>@client.Contact</td>
+                                    <td>@client.Recommendation</td>
+                                    <td>@client.Category</td>
+                                    <td>@client.ContactType</td>
+                                    <td class="action-buttons text-center">
+                                        @* Added text-center *@
+                                        <a href="@Url.Action("ViewClient", "Clients", new { clientId = client.ClientId })"
+                                           class="btn btn-info btn-sm" title="View">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="@Url.Action("EditClient", "Clients", new { clientId = client.ClientId })"
+                                           class="btn btn-warning btn-sm" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        @* Add Delete button/form here if needed, following the Task delete pattern *@
+                                            <form asp-action="DeleteClient" asp-controller="Clients" asp-route-id="@client.ClientId" method="post" class="d-inline" onsubmit="return confirm('Are you sure you want to delete task ID @client.ClientId? This action cannot be undone.');">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-danger btn-sm" title="Delete Task">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                    </td>
+                                </tr>
+                            }
                         }
                     </tbody>
                 </table>
-                <!-- ADD THE PAGINATION HERE -->
-                @if (totalCount > 0)
-                {
-                    <div class="row mt-3">
-                        <div class="col-md-6">
-                            <div class="dataTables_info">
-                                Showing @((pageIndex - 1) * pageSize + 1) to @Math.Min(pageIndex * pageSize, totalCount) of @totalCount entries
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            @if (totalPages > 1)
-                            {
-                                <nav aria-label="Page navigation" class="float-md-right">
-                                    <ul class="pagination pagination-sm">
-                                        <!-- First Page -->
-                                        <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
-                                            <a class="page-link" href="@Url.Action("Index", new { page = 1, pageSize, search, category })">
-                                                <i class="fas fa-angle-double-left"></i>
-                                            </a>
-                                        </li>
-
-                                        <!-- Page Numbers -->
-                                        @for (int i = Math.Max(1, pageIndex - 2); i <= Math.Min(totalPages, pageIndex + 2); i++)
-                                        {
-                                            <li class="page-item @(i == pageIndex ? "active" : "")">
-                                                <a class="page-link" href="@Url.Action("Index", new { page = i, pageSize, search, category })">@i</a>
-                                            </li>
-                                        }
-
-                                        <!-- Last Page -->
-                                        <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
-                                            <a class="page-link" href="@Url.Action("Index", new { page = totalPages, pageSize, search, category })">
-                                                <i class="fas fa-angle-double-right"></i>
-                                            </a>
-                                        </li>
-                                    </ul>
-                                </nav>
-                            }
-                        </div>
-                    </div>
-                }
-                else
-                {
-                    <div class="alert alert-info mt-3">No clients found matching your criteria</div>
-                }
-
             </div>
 
-            <!-- Pagination -->
-            @if (totalPages > 1)
+            <!-- Pagination (Combined from your two blocks) -->
+            @if (totalPages > 0) @* Changed from totalCount > 0 to totalPages > 0 for consistency, as totalPages handles the case of 0 items well *@
             {
-                <nav aria-label="Page navigation">
-                    <ul class="pagination justify-content-center mt-4">
-                        <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
-                            <a class="page-link"
-                               href="@Url.Action("Index", new { page = 1, pageSize = pageSize, search = search, category = category })">
-                                <i class="fas fa-angle-double-left"></i>
-                            </a>
-                        </li>
-                        <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
-                            <a class="page-link"
-                               href="@Url.Action("Index", new { page = pageIndex - 1, pageSize = pageSize, search = search, category = category })">
-                                <i class="fas fa-angle-left"></i>
-                            </a>
-                        </li>
+                <div class="row mt-3 align-items-center">
+                    <div class="col-md-6 mb-2 mb-md-0">
+                        <div class="dataTables_info text-muted">
+                            Showing @((pageIndex - 1) * pageSize + 1) to @Math.Min(pageIndex * pageSize, totalCount) of @totalCount entries
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        @if (totalPages > 1)
+                        {
+                            <nav aria-label="Page navigation">
+                                <ul class="pagination pagination-sm justify-content-center justify-content-md-end mb-0">
+                                    <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
+                                        <a class="page-link" href="@Url.Action("Index", new { page = 1, pageSize = pageSize, search = search, category = category })" title="First"><i class="fas fa-angle-double-left"></i></a>
+                                    </li>
+                                    <li class="page-item @(pageIndex == 1 ? "disabled" : "")">
+                                        <a class="page-link" href="@Url.Action("Index", new { page = Math.Max(1, pageIndex - 1), pageSize = pageSize, search = search, category = category })" title="Previous"><i class="fas fa-angle-left"></i></a>
+                                    </li>
+                                    @{
+                                        int startPage = Math.Max(1, pageIndex - 2);
+                                        int endPage = Math.Min(totalPages, pageIndex + 2);
 
-                        @{
-                            int startPage = Math.Max(1, pageIndex - 2);
-                            int endPage = Math.Min(totalPages, pageIndex + 2);
+                                        if (pageIndex > 3 && totalPages > 5)
+                                        {
+                                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                                        }
 
-                            if (startPage > 1)
-                            {
-                                <li class="page-item disabled"><span class="page-link">...</span></li>
-                            }
+                                        for (int i = startPage; i <= endPage; i++)
+                                        {
+                                            if (i > 0 && i <= totalPages)
+                                            { // Ensure 'i' is within valid page range
+                                                <li class="page-item @(i == pageIndex ? "active" : "")">
+                                                    <a class="page-link" href="@Url.Action("Index", new { page = i, pageSize = pageSize, search = search, category = category })">@i</a>
+                                                </li>
+                                            }
+                                        }
 
-                            for (int i = startPage; i <= endPage; i++)
-                            {
-                                <li class="page-item @(i == pageIndex ? "active" : "")">
-                                    <a class="page-link"
-                                       href="@Url.Action("Index", new { page = i, pageSize = pageSize, search = search, category = category })">@i</a>
-                                </li>
-                            }
-
-                            if (endPage < totalPages)
-                            {
-                                <li class="page-item disabled"><span class="page-link">...</span></li>
-                            }
+                                        if (pageIndex < totalPages - 2 && totalPages > 5)
+                                        {
+                                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                                        }
+                                    }
+                                    <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
+                                        <a class="page-link" href="@Url.Action("Index", new { page = Math.Min(totalPages, pageIndex + 1), pageSize = pageSize, search = search, category = category })" title="Next"><i class="fas fa-angle-right"></i></a>
+                                    </li>
+                                    <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
+                                        <a class="page-link" href="@Url.Action("Index", new { page = totalPages, pageSize = pageSize, search = search, category = category })" title="Last"><i class="fas fa-angle-double-right"></i></a>
+                                    </li>
+                                </ul>
+                            </nav>
                         }
-
-                        <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
-                            <a class="page-link"
-                               href="@Url.Action("Index", new { page = pageIndex + 1, pageSize = pageSize, search = search, category = category })">
-                                <i class="fas fa-angle-right"></i>
-                            </a>
-                        </li>
-                        <li class="page-item @(pageIndex == totalPages ? "disabled" : "")">
-                            <a class="page-link"
-                               href="@Url.Action("Index", new { page = totalPages, pageSize = pageSize, search = search, category = category })">
-                                <i class="fas fa-angle-double-right"></i>
-                            </a>
-                        </li>
-                    </ul>
-                </nav>
+                    </div>
+                </div>
             }
+            @* Removed the separate "No clients found matching your criteria" as it's now part of the table's empty state logic *@
         </div>
     </div>
 </div>
+}

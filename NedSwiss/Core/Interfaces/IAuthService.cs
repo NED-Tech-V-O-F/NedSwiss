@@ -8,5 +8,7 @@ namespace NedSwiss.Core.Interfaces
     {
         Task<AuthDTO> LoginAsync(LoginDto loginDto);
         Task<AuthDTO> RegisterEmployeeAsync(string name, string position, string department, string email, string password, string phone);
+        Task<bool> DeleteEmployeeAsync(int employeeId);// deletedByUserName for auditing (optional)
+
     }
 }

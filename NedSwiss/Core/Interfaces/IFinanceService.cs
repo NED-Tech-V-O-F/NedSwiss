@@ -8,6 +8,9 @@ namespace NedSwiss.Core.Interfaces
 {
     public interface IFinanceService
     {
+        Task<bool> DeleteExpenseAsync(int expenseId); // deletedByUserName for auditing (optional)
+        Task<bool> DeleteRevenueAsync(int revenueId); // deletedByUserName for auditing (optional)
+
         Task<ProfitLossViewModel> GetProfitLossAsync();
         Task<RevenuePagedResultDto> GetRevenuesPagedAsync(
                   int page,
