@@ -51,22 +51,22 @@ namespace NedSwiss.EF.Services
         }
         public async Task<ProfitLossViewModel> GetProfitLossAsync()
         {
-            var revenues = await _unitOfWork.Revenues.GetQueryable(null).OrderByDescending(r=>r.Id).Take(5).ToListAsync();
-            var expenses = await _unitOfWork.Expenses.GetQueryable(null).OrderByDescending(e => e.Id).Take(5).ToListAsync();
+            var revenues = await _unitOfWork.Revenues.GetQueryable(null).Include(r=>r.Client).OrderByDescending(r=>r.Id).ToListAsync();
+            var expenses = await _unitOfWork.Expenses.GetQueryable(null).OrderByDescending(e => e.Id).ToListAsync();
 
             var revenueItems = revenues.Select(r => new RevenueItem
             {
                 Date = r.Date,
                 ClientName = r.Client.Name,
                 Amount = r.Amount
-            }).ToList();
+            }).Take(5).ToList();
 
             var expenseItems = expenses.Select(e => new ExpenseItem
             {
                 Date = e.Date,
                 SupplierName = e.SupplierName,
                 Amount = e.Amount
-            }).ToList();
+            }).Take(5).ToList();
 
             return new ProfitLossViewModel
             {

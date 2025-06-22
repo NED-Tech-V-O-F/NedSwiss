@@ -12,16 +12,19 @@ namespace NedSwiss.EF.Repositories
 
         public IEmployeeRepository Employees { get; }
         public IClientRepository Clients { get; }
+        public ISupplierRepository Suppliers { get; }
         public ICashFlowRepository CashFlows { get; }
         public IExpenseRepository Expenses { get; }
         public IRevenueRepository Revenues { get; }
         public ITaskRepository Tasks { get; }
+
 
         public UnitOfWork(ApplicationDbContext context)
         {
             _context = context;
             Employees = new EmployeeRepository(context);
             Clients = new ClientRepository(context);
+            Suppliers = new SupplierRepository(context);
             CashFlows = new CashFlowRepository(context);
             Expenses = new ExpenseRepository(context);
             Revenues = new RevenueRepository(context);

@@ -13,6 +13,7 @@ namespace NedSwiss.EF.Data
 
         public DbSet<Employee> Employees { get; set; }
         public DbSet<Client> Clients { get; set; }
+        public DbSet<Supplier> Suppliers { get; set; }
         public DbSet<CashFlow> CashFlow { get; set; }
         public DbSet<Expense> Expenses { get; set; }
         public DbSet<Revenue> Revenues { get; set; }

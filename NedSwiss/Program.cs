@@ -75,6 +75,7 @@ namespace NedSwiss
             builder.Services.AddScoped<IAuthService, AuthService>();
             builder.Services.AddScoped<IEmployeeService, EmployeeService>();
             builder.Services.AddScoped<IClientService, ClientService>();
+            builder.Services.AddScoped<ISupplierService, SupplierService>();
             builder.Services.AddScoped<ITaskService, TaskService>();
             builder.Services.AddScoped<IFileService, FileService>();
             builder.Services.AddScoped<IDashboardService, DashboardService>();
@@ -87,6 +88,7 @@ namespace NedSwiss
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
             builder.Services.AddScoped<IEmployeeRepository, EmployeeRepository>();
             builder.Services.AddScoped<IClientRepository, ClientRepository>();
+            builder.Services.AddScoped<ISupplierRepository, SupplierRepository>();
             builder.Services.AddScoped<ICashFlowRepository, CashFlowRepository>();
             builder.Services.AddScoped<IExpenseRepository, ExpenseRepository>();
             builder.Services.AddScoped<IRevenueRepository, RevenueRepository>();
@@ -119,7 +121,7 @@ namespace NedSwiss
             {
                 var services = scope.ServiceProvider;
                 var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-                await SeedAdminUser(services, userManager);
+               // await SeedAdminUser(services, userManager);
             }
 
             app.Run();

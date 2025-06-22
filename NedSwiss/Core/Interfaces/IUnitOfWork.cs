@@ -7,6 +7,7 @@ namespace NedSwiss.Core.Interfaces
     {
         IEmployeeRepository Employees { get; }
         IClientRepository Clients { get; }
+        ISupplierRepository Suppliers { get; }
         ICashFlowRepository CashFlows { get; }
         IExpenseRepository Expenses { get; }
         IRevenueRepository Revenues { get; }

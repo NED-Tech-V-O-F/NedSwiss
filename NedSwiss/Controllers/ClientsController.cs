@@ -106,6 +106,7 @@ namespace NedSwiss.Controllers
                 Contact = model.Contact,
                 Notes = model.Notes,
                 Category = model.Category,
+                Address = model.Address,
                 ContactType = model.ContactType
             };
             await _clientService.AddClientAsync(dto);
