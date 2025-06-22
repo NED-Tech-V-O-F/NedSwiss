@@ -1,6 +1,9 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Routing;
 using Microsoft.EntityFrameworkCore;
 using NedSwiss.Core.DTOs;
 using NedSwiss.Core.Enums;
@@ -13,16 +16,74 @@ namespace NedSwiss.EF.Services
     public class TaskService : ITaskService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IMailingService _mailingService; // Added
+        private readonly IEmployeeService _employeeService; // Added
+        private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly IHttpContextAccessor _httpContextAccessor; // For getting scheme and host
+        private readonly IUrlHelperFactory _urlHelperFactory;     // For generating action URLs
 
-        public TaskService(IUnitOfWork unitOfWork)
+        public TaskService(IUnitOfWork unitOfWork, IMailingService mailingService, IEmployeeService employeeService, IHttpContextAccessor httpContextAccessor, IUrlHelperFactory urlHelperFactory, IWebHostEnvironment webHostEnvironment)
         {
             _unitOfWork = unitOfWork;
+            _mailingService = mailingService;
+            _employeeService = employeeService;
+            _httpContextAccessor = httpContextAccessor;
+            _urlHelperFactory = urlHelperFactory;
+            _webHostEnvironment = webHostEnvironment;
         }
         public async Task<NedSwiss.Core.Models.Task> GetTask(int Id)
         {
             return await _unitOfWork.Tasks.GetByIdAsync(Id);
         }
+        // In TaskService.cs
+        // In TaskService.cs
+        public async Task<TaskViewModel> GetTaskDetailsViewModelAsync(int taskId, bool isAdmin, string currentEmployeeName)
+        {
+            var task = await _unitOfWork.Tasks.GetQueryable(t => t.Id == taskId) // Removed !t.IsDeleted as Task model doesn't have it
+                .Include(t => t.Client)
+                .Include(t => t.AssignedEmployee)
+                .FirstOrDefaultAsync();
 
+            if (task == null) return null;
+
+            bool isTaskOwner = task.Responsible == currentEmployeeName ||
+                               (task.AssignedEmployee != null && task.AssignedEmployee.Name == currentEmployeeName);
+
+            // Use the enum directly for comparison, not its string representation unless that's how it's stored
+            // Assuming task.TaskStatus is stored as a string that matches the enum member names (e.g., "مكتملة")
+            bool isTaskCompleted = task.TaskStatus == NedSwiss.Core.Enums.TaskStatus.مكتملة.ToString();
+            // If task.TaskStatus is stored as an int (1, 2, 3), then:
+            // bool isTaskCompleted = Enum.TryParse<NedSwiss.Core.Enums.TaskStatus>(task.TaskStatus, out var statusEnum) && 
+            //                        statusEnum == NedSwiss.Core.Enums.TaskStatus.مكتملة;
+
+
+            // Correctly try to parse enums
+            Enum.TryParse<Priority>(task.Priority, true, out var pEnumResult);
+            Enum.TryParse<NedSwiss.Core.Enums.TaskStatus>(task.TaskStatus, true, out var tsEnumResult); // Use true for ignoreCase
+            Enum.TryParse<DeadlineStatus>(task.DeadlineStatus, true, out var dsEnumResult);
+
+
+            return new TaskViewModel
+            {
+                TaskId = task.Id.ToString(),
+                ClientId = task.ClientId?.ToString(), // Populate ClientId
+                ClientName = task.Client?.Name ?? "N/A",
+                ContactInfo = task.Client?.Contact ?? "N/A",
+                TaskDescription = task.TaskDescription,
+                Priority = pEnumResult, // Use the parsed enum
+                Deadline = task.Deadline,
+                Responsible = task.Responsible,
+                TaskStatus = tsEnumResult, // Use the parsed enum
+                DeadlineStatus = dsEnumResult, // Use the parsed enum
+                TaskPrice = (isAdmin || isTaskOwner) ? task.TaskPrice : (decimal?)null, // Keep as nullable decimal
+                Comments = task.Comments,
+                FileUrl = (isAdmin || isTaskOwner) ? task.FileUrl : null,
+                 RequiermentFileUrl = (isAdmin || isTaskOwner) ? task.RequiermentFileUrl : null, // If you have this in Task entity
+                DoneAt = task.DoneAt,
+                IsDone = isTaskCompleted,
+                CanEdit = isAdmin ? !isTaskCompleted : (isTaskOwner && !isTaskCompleted)
+            };
+        }
         public async Task<TaskPagedResultDto> GetTasksPagedAsync(
           string search,
           string priorityFilter,
@@ -166,6 +227,91 @@ namespace NedSwiss.EF.Services
             };
             await _unitOfWork.Tasks.AddAsync(task);
             await _unitOfWork.CompleteAsync();
+
+            // --- Send Email Notification ---
+            // --- Send Email Notification ---
+            if (task.AssignedEmployeeId.HasValue && task.AssignedEmployeeId.Value > 0)
+            {
+                EmployeeDTO assignedEmployee = await _employeeService.GetEmployee(task.AssignedEmployeeId.Value);
+
+                if (assignedEmployee != null && !string.IsNullOrEmpty(assignedEmployee.Email))
+                {
+                    try
+                    {
+                        // --- DYNAMIC URL GENERATION ---
+                        var httpContext = _httpContextAccessor.HttpContext;
+                        string taskViewUrl = "N/A"; // Default if HttpContext is not available (e.g., background job)
+
+                        if (httpContext != null)
+                        {
+                            // Create an ActionContext. We might not have RouteData directly in a service,
+                            // so we create a basic one. For simple URL generation to an action, this usually works.
+                            // If more complex routing is involved, passing IUrlHelper from controller is more robust.
+                            var actionContext = new ActionContext(
+                                httpContext,
+                                new Microsoft.AspNetCore.Routing.RouteData(), // Basic RouteData
+                                new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor() // Basic ActionDescriptor
+                            );
+                            var urlHelper = _urlHelperFactory.GetUrlHelper(actionContext);
+
+                            taskViewUrl = urlHelper.Action(
+                                action: "ViewTask",
+                                controller: "Tasks",
+                                values: new { id = task.Id }, // 'id' should match parameter name in ViewTask action
+                                protocol: httpContext.Request.Scheme, // http or https
+                                host: httpContext.Request.Host.ToString() // domain and port
+                            );
+                        }
+                        else
+                        {
+                            Console.WriteLine("Warning: HttpContext is not available in TaskService. Cannot generate absolute URL for email.");
+                            // Fallback or decide how to handle this. Maybe a configured base URL.
+                            // For now, we'll use a relative path if absolute fails.
+                            // This would require the user's email client to resolve it based on where they are, which might not work.
+                            taskViewUrl = $"/Tasks/ViewTask/{task.Id}"; // Relative path as a last resort
+                        }
+                        // --- END OF DYNAMIC URL GENERATION ---
+
+
+                        var templatePath = Path.Combine(_webHostEnvironment.WebRootPath, "templates", "email", "NewTaskNotification.html");
+                        // Or if not in wwwroot: Path.Combine(_webHostEnvironment.ContentRootPath, "EmailTemplates", "NewTaskNotification.html");
+
+                        if (!File.Exists(templatePath))
+                        {
+                            Console.WriteLine($"Email template not found at: {templatePath}");
+                            // Decide how to handle: throw error, send plain text, or skip email.
+                            // For now, we'll log and potentially skip.
+                        }
+                        else
+                        {
+                            string emailBody = await File.ReadAllTextAsync(templatePath);
+
+                            emailBody = emailBody.Replace("{{EmployeeName}}", assignedEmployee.Name)
+                                                 .Replace("{{TaskDescription}}", task.TaskDescription.Length > 100 ? task.TaskDescription.Substring(0, 100) + "..." : task.TaskDescription)
+                                                 .Replace("{{TaskDeadline}}", task.Deadline.ToString("dddd, dd MMMM yyyy", new System.Globalization.CultureInfo("ar-EG")))
+                                                 .Replace("{{TaskPriority}}", System.Text.RegularExpressions.Regex.Replace(task.Priority.ToString(), "_", " "))
+                                                 .Replace("{{TaskUrl}}", taskViewUrl)
+                                                 .Replace("{{CurrentYear}}", DateTime.Now.Year.ToString());
+
+                            await _mailingService.SendEmailAsync(
+                                assignedEmployee.Email,
+                                $"مهمة جديدة أسندت إليك: {task.TaskDescription.Substring(0, Math.Min(task.TaskDescription.Length, 40))}...",
+                                emailBody,
+                                null
+                            );
+                            Console.WriteLine($"Task notification email sent to {assignedEmployee.Email} for task {task.Id}. URL: {taskViewUrl}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Failed to send task notification email for task {task.Id}: {ex.ToString()}");
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"Could not send task notification: Employee ID {task.AssignedEmployeeId} not found or has no email.");
+                }
+            }
         }
 
         public async Task<TaskEditViewModel> GetTaskEditViewModelAsync(int id, bool isAdmin, string employeeName)

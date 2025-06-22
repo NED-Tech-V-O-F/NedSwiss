@@ -1,0 +1,365 @@
+﻿@model NedSwiss.Core.Models.ViewModels.Task.TaskViewModel
+@using NedSwiss.Core.Enums
+@using Microsoft.AspNetCore.Http
+@inject IHttpContextAccessor HttpContextAccessor
+
+@{
+    ViewData["Title"] = $"Task Details - {(Model.TaskDescription != null ? (Model.TaskDescription.Length > 30 ? Model.TaskDescription.Substring(0, 30) + "..." : Model.TaskDescription) : "")}";
+    Layout = "_Layout";
+
+    var session = HttpContextAccessor.HttpContext.Session; // Corrected access if needed
+    var employeeRoles = session?.GetString("employee_roles") ?? "";
+    var isAdmin = employeeRoles.Split(',', StringSplitOptions.RemoveEmptyEntries).Contains("Admin");
+    var employeeName = session?.GetString("employee_name");
+    var isAuthenticated = !string.IsNullOrEmpty(employeeName); // Using your existing isAuthenticated logic
+
+    // Status badge logic
+    string statusBadgeClass = "badge-task-Pending";
+    string displayTaskStatusText = Model.TaskStatus.ToString();
+
+    switch (Model.TaskStatus)
+    {
+        case NedSwiss.Core.Enums.TaskStatus.مكتملة:
+            statusBadgeClass = (Model.DoneAt.HasValue && Model.DoneAt.Value.Date <= Model.Deadline.Date)
+                ? "badge-task-CompletedOnTime"
+                : "badge-task-CompletedLate";
+            displayTaskStatusText = "مكتملة";
+            break;
+        case NedSwiss.Core.Enums.TaskStatus.قيد_التنفيذ:
+            statusBadgeClass = "badge-task-InProgress";
+            displayTaskStatusText = "قيد التنفيذ";
+            break;
+        case NedSwiss.Core.Enums.TaskStatus.غير_مكتملة:
+            if (DateTime.Today > Model.Deadline.Date)
+            {
+                statusBadgeClass = "badge-task-Overdue";
+                displayTaskStatusText = "غير مكتملة (متأخرة)";
+            }
+            else
+            {
+                statusBadgeClass = "badge-task-Pending";
+                displayTaskStatusText = "غير مكتملة";
+            }
+            break;
+        // Removed case for TaskStatus.Cancelled
+        default:
+            displayTaskStatusText = "غير معروف";
+            break;
+    }
+
+    string priorityDisplay = Model.Priority.ToString() != "0"
+        ? System.Text.RegularExpressions.Regex.Replace(Model.Priority.ToString(), "_", " ")
+        : "غير محدد";
+}
+
+@section Styles {
+    <style>
+        .detail-label {
+            font-weight: 600;
+            color: #4e73df;
+            margin-bottom: 0.25rem;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+
+        .detail-value {
+            padding-bottom: 0.75rem;
+            margin-bottom: 0.75rem;
+            border-bottom: 1px solid #e3e6f0;
+            word-break: break-word;
+            font-size: 0.95rem;
+        }
+
+            .detail-value:last-of-type {
+                border-bottom: none;
+                margin-bottom: 0;
+            }
+
+        .detail-value-block {
+            white-space: pre-wrap;
+        }
+
+        .card-header .badge {
+            font-size: 0.9rem;
+        }
+
+        .badge-priority-High, .badge-priority-مستعجل {
+            background-color: #e74a3b;
+            color: white;
+        }
+
+        .badge-priority-Medium, .badge-priority-متوسط {
+            background-color: #f6c23e;
+            color: #5a5c69;
+        }
+
+        .badge-priority-Low, .badge-priority-غير_مستعجل {
+            background-color: #1cc88a;
+            color: white;
+        }
+
+        .badge-task-CompletedOnTime {
+            background-color: #1cc88a;
+            color: white;
+        }
+
+        .badge-task-CompletedLate {
+            background-color: #17a2b8;
+            color: white;
+        }
+
+        .badge-task-InProgress {
+            background-color: #f6c23e;
+            color: #5a5c69;
+        }
+
+        .badge-task-Overdue {
+            background-color: #e74a3b;
+            color: white;
+        }
+
+        .badge-task-Pending {
+            background-color: #858796;
+            color: white;
+        }
+
+        .badge-task-Cancelled {
+            background-color: #5a5c69;
+            color: white;
+        }
+        /* Keep if Cancelled status might be shown */
+
+
+        /* Styles for responsive page heading buttons (Only "Back" button will be here now) */
+        .page-heading-buttons {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            width: 100%;
+        }
+
+            .page-heading-buttons .btn {
+                width: 100%;
+                margin-bottom: 0.5rem;
+            }
+
+                .page-heading-buttons .btn:last-child {
+                    margin-bottom: 0;
+                }
+
+        @@media (min-width: 576px) {
+            .page-heading-buttons {
+                flex-direction: row;
+                align-items: center;
+                width: auto;
+            }
+
+                .page-heading-buttons .btn {
+                    width: auto;
+                    margin-bottom: 0;
+                    margin-left: 0.5rem;
+                }
+
+                    .page-heading-buttons .btn:first-child {
+                        margin-left: 0;
+                    }
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    @if (!isAuthenticated)
+    {
+        <div class="row justify-content-center mt-5">
+            <div class="col-md-8 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 bg-primary text-white">
+                        <h6 class="m-0 font-weight-bold text-center">
+                            <i class="fas fa-sign-in-alt mr-2"></i>Authentication Required
+                        </h6>
+                    </div>
+                    <div class="card-body text-center">
+                        <p class="lead">Please log in to view task details.</p>
+                        <a href="@Url.Action("Login", "Account")" class="btn btn-primary mt-2">
+                            <i class="fas fa-sign-in-alt mr-1"></i> Login Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else if (!isAdmin && Model.Responsible != employeeName) // Check if not admin AND not responsible
+    {
+        <div class="row justify-content-center mt-5">
+            <div class="col-md-8 col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 bg-danger text-white">
+                        <h6 class="m-0 font-weight-bold text-center">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>Access Denied
+                        </h6>
+                    </div>
+                    <div class="card-body text-center">
+                        <p class="lead">You do not have permission to view this specific task as it is not assigned to you.</p>
+                        <a href="@Url.Action("Index", "Tasks")" class="btn btn-secondary mt-2">
+                            <i class="fas fa-arrow-left mr-1"></i> Back to My Tasks
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else // User is Authenticated, and either Admin OR viewing their own task
+    {
+        <!-- Page Heading -->
+        <div class="page-heading-outer-container mb-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-sm-between align-items-sm-center">
+                <h1 class="h3 mb-2 mb-sm-0 text-gray-800 text-truncate" style="max-width: 70%;" title="@Model.TaskDescription">
+                    <i class="fas fa-eye mr-2"></i>Task Details
+                </h1>
+                <div class="page-heading-buttons mt-2 mt-sm-0">
+                    @* "Edit Task" button removed from here *@
+                    <a href="@Url.Action("Index", "Tasks")" class="btn btn-sm btn-secondary shadow-sm">
+                        <i class="fas fa-arrow-left fa-sm text-white-50"></i> Back to Tasks
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        @if (TempData["Message"] != null)
+        {
+            <div class="alert @(TempData["MessageType"] as string ?? "alert-success") alert-dismissible fade show" role="alert">
+                @Html.Raw(TempData["Message"])
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">×</span></button>
+            </div>
+        }
+
+        <div class="row">
+            <div class="col-lg-10 col-xl-8 mx-auto">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between bg-primary">
+                        <h6 class="m-0 font-weight-bold text-white text-truncate" style="max-width: 80%;" title="@Model.TaskDescription">
+                            @Model.TaskDescription
+                        </h6>
+                        <span class="badge badge-light text-primary">ID: TSK-@Model.TaskId.PadLeft(4, '0')</span>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                @* Left Column *@
+                                <div class="mb-3">
+                                    <div class="detail-label">Client</div>
+                                    <div class="detail-value">
+                                        @if (!string.IsNullOrEmpty(Model.ClientId) && !string.IsNullOrEmpty(Model.ClientName) && Model.ClientName != "N/A")
+                                        {
+                                            @Model.ClientName
+                                            @if (!string.IsNullOrEmpty(Model.ContactInfo) && Model.ContactInfo != "N/A")
+                                            {
+                                                <small class="d-block text-muted">(@Model.ContactInfo)</small>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            @:N/A
+                                        }
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="detail-label">Assigned To (Responsible)</div>
+                                    <div class="detail-value">@(Model.Responsible ?? "N/A")</div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="detail-label">Priority</div>
+                                    <div class="detail-value">
+                                        <span class="badge badge-priority-@Model.Priority.ToString().Replace("_","")">
+                                            @priorityDisplay
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="detail-label">Status</div>
+                                    <div class="detail-value">
+                                        <span class="badge @statusBadgeClass">@displayTaskStatusText</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                @* Right Column *@
+                                <div class="mb-3">
+                                    <div class="detail-label">Deadline</div>
+                                    <div class="detail-value">@Model.Deadline.ToString("yyyy-MM-dd")</div>
+                                </div>
+                                @if (Model.DoneAt.HasValue)
+                                {
+                                    <div class="mb-3">
+                                        <div class="detail-label">Completed On</div>
+                                        <div class="detail-value">@Model.DoneAt.Value.ToString("yyyy-MM-dd HH:mm")</div>
+                                    </div>
+                                }
+                                <div class="mb-3">
+                                    <div class="detail-label">Task Price</div>
+                                    <div class="detail-value">@(Model.TaskPrice.HasValue ? Model.TaskPrice.Value.ToString("C") : "N/A")</div>
+                                </div>
+                                @if (!string.IsNullOrEmpty(Model.FileUrl))
+                                {
+                                    <div class="mb-3">
+                                        <div class="detail-label">Task File</div>
+                                        <div class="detail-value">
+                                            <a href="@Model.FileUrl" target="_blank" class="btn btn-info btn-sm">
+                                                <i class="fas fa-download mr-1"></i> Download/View File
+                                            </a>
+                                            
+                                        </div>
+                                    </div>
+                                }
+                                @if (!string.IsNullOrEmpty(Model.RequiermentFileUrl))
+                                {
+                                    <div class="mb-3">
+                                        <div class="detail-label">Requirement File</div>
+                                        <div class="detail-value">
+                                            <a href="@Model.RequiermentFileUrl" target="_blank" class="btn btn-secondary btn-sm">
+                                                <i class="fas fa-paperclip mr-1"></i> View Requirement
+                                            </a>
+                                            
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.TaskDescription))
+                        {
+                            <hr />
+                            <div class="mb-3">
+                                <div class="detail-label">Full Task Description</div>
+                                <div class="detail-value detail-value-block">@Model.TaskDescription</div>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(Model.Comments))
+                        {
+                            <hr />
+                            <div class="mb-3">
+                                <div class="detail-label">Comments</div>
+                                <div class="detail-value detail-value-block">@Model.Comments</div>
+                            </div>
+                        }
+
+                        <hr class="mt-4" />
+                        <div class="mt-3 d-flex justify-content-end detail-actions-row">
+                            @* "Edit Task" button removed from here *@
+                            <a href="@Url.Action("Index", "Tasks")" class="btn btn-secondary">
+                                @* Removed ml-2 if it's the only button *@
+                                Back to List
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+@* No specific scripts needed for this view generally *@
+}

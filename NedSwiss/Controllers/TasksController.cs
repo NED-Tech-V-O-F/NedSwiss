@@ -46,8 +46,36 @@ namespace NedSwiss.Controllers
             return HttpContext.Session.GetString("employee_name") ?? "";
         }
 
+        // In TasksController.cs
+
+        // GET: /Tasks/ViewTask/5 (or /Tasks/ViewTask?id=5)
+        public async Task<IActionResult> ViewTask(string id) // Changed from taskId to id for convention if using route like /Tasks/ViewTask/{id}
+        {
+            if (!int.TryParse(id, out var taskIdInt))
+            {
+                return NotFound("Invalid task ID format.");
+            }
+
+            // Get current user details for conditional logic
+            var isAdmin = IsAdmin(); // Your helper method
+            var currentEmployeeName = GetEmployeeName(); // Your helper method
+
+            // Fetch the TaskViewModel. The service method should handle conditional data.
+            // We need a service method that can fetch a single TaskViewModel
+            // similar to how GetTasksPagedAsync populates its DTOs/ViewModels,
+            // including conditional FileUrl and TaskPrice.
+            var taskViewModel = await _taskService.GetTaskDetailsViewModelAsync(taskIdInt, isAdmin, currentEmployeeName);
+            // You'll need to create GetTaskDetailsViewModelAsync in ITaskService and TaskService
+
+            if (taskViewModel == null)
+            {
+                return NotFound("Task not found or you do not have permission to view certain details.");
+            }
+
+            return View(taskViewModel);
+        }
         // GET: /Tasks
-  // GET: /Tasks
+        // GET: /Tasks
         public async Task<IActionResult> Index(string search = "", string priority = "", string status = "", int page = 1, int pageSize = 10)
         {
             var isAdmin = IsAdmin();
@@ -194,18 +222,7 @@ namespace NedSwiss.Controllers
             return RedirectToAction("Index");
         }
 
-        // GET: /Tasks/ViewTask?taskId=123
-        public async Task<IActionResult> ViewTask(string taskId)
-        {
-            if (!int.TryParse(taskId, out var id))
-                return NotFound();
-
-            var task = await _taskService.GetTaskViewModelAsync(id);
-            if (task == null)
-                return NotFound();
-
-            return View(task);
-        }
+      
 
         // GET: /Tasks/ClientSuggestions?term=abc
         [HttpGet]

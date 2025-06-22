@@ -10,6 +10,7 @@ using NedSwiss.EF.Services;
 using Microsoft.Extensions.Configuration;
 using System.Text;
 using NedSwiss.EF.Repositories;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 
 namespace NedSwiss
 {
@@ -67,7 +68,12 @@ namespace NedSwiss
 
             // JWT settings
             builder.Services.Configure<JWT>(builder.Configuration.GetSection("JWT"));
+            builder.Services.Configure<MailSettings>(builder.Configuration.GetSection("MailSettings"));
 
+
+
+
+          
             // AutoMapper (if not already registered)
             builder.Services.AddAutoMapper(typeof(Program));
 
@@ -83,6 +89,7 @@ namespace NedSwiss
             builder.Services.AddScoped<IArchiveService, ArchiveService>();
             builder.Services.AddScoped<ICompanyDataService, CompanyDataService>();
             builder.Services.AddScoped<IOpenAIService, OpenAIService>();
+            builder.Services.AddScoped<IMailingService, MailingService>();
 
             // Register repositories and UnitOfWork for DI
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();

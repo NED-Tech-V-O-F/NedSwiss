@@ -1,0 +1,174 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <!--[if gte mso 9]>
+    <xml>
+        <o:OfficeDocumentSettings>
+        <o:AllowPNG />
+        <o:PixelsPerInch>96</o:PixelsPerInch>
+        </o:OfficeDocumentSettings>
+    </xml>
+    <![endif]-->
+    <meta http-equiv="Content-type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="format-detection" content="date=no" />
+    <meta name="format-detection" content="address=no" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <!--[if !mso]><!-->
+    <link href="https://fonts.googleapis.com/css?family=Muli:400,400i,700,700i|Cairo:400,700&display=swap" rel="stylesheet" />
+    <!--<![endif]-->
+    <title>مهمة جديدة مُسندة إليك</title>
+    <!--[if gte mso 9]>
+    <style type="text/css" media="all">
+        sup { font-size: 100% !important; }
+    </style>
+    <![endif]-->
+    <style type="text/css" media="screen">
+        body {
+            background: #f0f4f8; /* Light grayish blue background */
+            padding: 0 !important;
+            margin: 0 !important;
+            display: block !important;
+            min-width: 100% !important;
+            width: 100% !important;
+            -webkit-text-size-adjust: none;
+            direction: rtl;
+            font-family: 'Cairo', 'Muli', sans-serif; /* Cairo for Arabic, Muli as fallback */
+            color: #4A5568; /* Default text color - gray-700 */
+        }
+
+        .email-background {
+            background: #f0f4f8;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .email-container {
+            max-width: 600px;
+            background: #ffffff; /* White container */
+            margin: 0 auto;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: right; /* Default text align for content */
+        }
+
+        .email-header {
+            background-color: #4A90E2; /* NED Swiss Primary Blue (adjust if different) */
+            color: #ffffff;
+            padding: 25px 20px;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+
+            .email-header h1 {
+                margin: 0;
+                font-size: 24px;
+                font-weight: 700;
+            }
+
+        .email-body {
+            padding: 30px 25px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+            .email-body p {
+                margin: 0 0 15px 0;
+                padding: 0;
+                color: #4A5568;
+            }
+
+            .email-body .task-detail {
+                margin-bottom: 8px;
+            }
+
+                .email-body .task-detail strong {
+                    color: #2D3748; /* gray-800 */
+                }
+
+        .cta-button {
+            display: inline-block;
+            background-color: #38A169; /* Green for action */
+            color: #ffffff !important; /* Ensure text is white */
+            padding: 12px 25px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 16px;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            direction: ltr; /* Keep button LTR if text inside is English/URL */
+        }
+
+            .cta-button:hover {
+                background-color: #2F855A;
+            }
+
+        .email-footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 12px;
+            color: #718096; /* gray-600 */
+            border-top: 1px solid #E2E8F0; /* gray-300 */
+        }
+
+            .email-footer a {
+                color: #4A90E2;
+                text-decoration: none;
+            }
+
+        .company-logo {
+            max-width: 150px; /* Adjust as needed */
+            margin-bottom: 20px;
+        }
+
+        .preheader {
+            display: none !important;
+            visibility: hidden;
+            opacity: 0;
+            color: transparent;
+            height: 0;
+            width: 0;
+        }
+    </style>
+</head>
+<body class="body">
+    <div class="preheader" style="display: none !important; visibility: hidden; opacity: 0; color: transparent; height: 0; width: 0;">
+        لديك مهمة جديدة مسندة من NED Swiss!
+    </div>
+    <div class="email-background">
+        <div class="email-container">
+            <div class="email-header">
+                <!-- Optional: Company Logo -->
+                <!-- <img src="YOUR_LOGO_URL_HERE" alt="NED Swiss Logo" class="company-logo" style="margin:0 auto 15px auto; display:block;"> -->
+                <h1>مهمة جديدة مُسندة إليك</h1>
+            </div>
+            <div class="email-body">
+                <p>مرحباً {{EmployeeName}}،</p>
+                <p>لقد تم إسناد مهمة جديدة إليك في نظام NED Swiss:</p>
+                <div style="background-color: #edf2f7; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+                    <p class="task-detail" style="margin-bottom: 10px !important;"><strong>وصف المهمة:</strong></p>
+                    <p style="margin-bottom: 15px !important; font-size:17px; color:#2D3748;">{{TaskDescription}}</p>
+                    <p class="task-detail"><strong>الموعد النهائي:</strong> {{TaskDeadline}}</p>
+                  
+                    <p class="task-detail"><strong>الأولوية:</strong> {{TaskPriority}}</p>
+                    
+                </div>
+                <p>الرجاء تسجيل الدخول إلى لوحة التحكم الخاصة بك لعرض تفاصيل المهمة كاملة والبدء في العمل عليها.</p>
+                <div style="text-align: center;">
+                    <a href="{{TaskUrl}}" class="cta-button">عرض المهمة</a>
+                </div>
+                <p>شكراً لتعاونك.</p>
+                <p>فريق عمل NED Swiss</p>
+            </div>
+            <div class="email-footer">
+                <p>© {{CurrentYear}} NED Swiss. جميع الحقوق محفوظة.</p>
+                <!-- <p><a href="#">إلغاء الاشتراك</a> | <a href="#">سياسة الخصوصية</a></p> -->
+            </div>
+        </div>
+    </div>
+</body>
+</html>

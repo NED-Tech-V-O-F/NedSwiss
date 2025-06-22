@@ -510,7 +510,13 @@ else
                                     }
 
                                     <tr class="task-row" data-task-id="@task.TaskId">
-                                        <td>TSK-@task.TaskId</td>
+                                        <td>
+                                            @* --- MODIFICATION FOR CLICKABLE TASK ID --- *@
+                                            <a href="@Url.Action("ViewTask", "Tasks", new { id = task.TaskId })" title="View Task Details">
+                                                TSK-@task.TaskId @* Assuming TaskId is int, formatting it *@
+                                            </a>
+                                            @* --- END OF MODIFICATION --- *@
+                                        </td>
                                         <td>@task.ClientName</td>
                                         <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@task.TaskDescription">
                                             @task.TaskDescription

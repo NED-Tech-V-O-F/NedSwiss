@@ -8,6 +8,7 @@ namespace NedSwiss.Core.Interfaces
     public interface ITaskService
     {
         Task<NedSwiss.Core.Models.Task> GetTask(int Id);
+        Task<TaskViewModel> GetTaskDetailsViewModelAsync(int taskId, bool isAdmin, string currentEmployeeName);
 
         Task<TaskPagedResultDto> GetTasksPagedAsync(
                   string search,
